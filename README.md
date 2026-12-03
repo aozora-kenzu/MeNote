@@ -28,6 +28,21 @@
 
 ---
 
+## Screenshots
+
+### Markdown Split Editor & Workspace
+![MeNote Split Markdown Editor](docs/screenshots/editor-markdown.png)
+
+### Startup View (Collapsed Tree Sidebar)
+![MeNote Startup View](docs/screenshots/home.png)
+
+### Settings & About
+| Appearance & Font Ligatures | About & Auto-Updater |
+| :---: | :---: |
+| ![Appearance Settings](docs/screenshots/settings-appearance.png) | ![About & Update Check](docs/screenshots/settings-about.png) |
+
+---
+
 ## Key Features
 
 - **100% Portable & Offline-First**
