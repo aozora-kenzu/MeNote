@@ -1,0 +1,337 @@
+@import "tailwindcss";
+
+:root {
+  --wails-drop-target: drop;
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+  --accent-soft: rgba(220, 38, 38, 0.14);
+  --accent-ring: rgba(220, 38, 38, 0.35);
+
+  --bg-app: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-hover: #eef2f6;
+  --bg-active: #e2e8f0;
+  --bg-input: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --code-bg: #f1f5f9;
+  --shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.18);
+  color-scheme: light;
+}
+
+html.dark {
+  --bg-app: #0b0e14;
+  --bg-surface: #111620;
+  --bg-elevated: #171d2b;
+  --bg-hover: #1d2536;
+  --bg-active: #253047;
+  --bg-input: #0e131c;
+  --border-subtle: #1f293d;
+  --border-strong: #2e3b56;
+  --text-primary: #f1f5f9;
+  --text-secondary: #a6b3c9;
+  --text-muted: #64748b;
+  --code-bg: #0c1018;
+  --shadow-lg: 0 22px 48px -12px rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
+}
+
+html[data-accent="crimson"] {
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+  --accent-soft: rgba(220, 38, 38, 0.16);
+  --accent-ring: rgba(220, 38, 38, 0.4);
+}
+html[data-accent="blue"] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.16);
+  --accent-ring: rgba(37, 99, 235, 0.4);
+}
+html[data-accent="emerald"] {
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.16);
+  --accent-ring: rgba(5, 150, 105, 0.4);
+}
+html[data-accent="violet"] {
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.16);
+  --accent-ring: rgba(124, 58, 237, 0.4);
+}
+html[data-accent="amber"] {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-soft: rgba(217, 119, 6, 0.16);
+  --accent-ring: rgba(217, 119, 6, 0.4);
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  --wails-drop-target: drop;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wails-drag {
+  --wails-draggable: drag;
+}
+.wails-nodrag {
+  --wails-draggable: no-drag;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Font presets for editor */
+.font-editor-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", "Consolas", "Fira Code", monospace;
+}
+.font-editor-sans {
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+}
+.font-editor-serif {
+  font-family: "Georgia", "Cambria", "Times New Roman", serif;
+}
+
+/* Markdown Preview Styles */
+.md-preview {
+  color: var(--text-primary);
+  line-height: 1.7;
+  word-break: break-word;
+}
+.md-preview h1 {
+  font-size: 1.75em;
+  font-weight: 700;
+  margin: 0.4em 0 0.55em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.md-preview h2 {
+  font-size: 1.38em;
+  font-weight: 700;
+  margin: 1.15em 0 0.45em;
+}
+.md-preview h3 {
+  font-size: 1.15em;
+  font-weight: 600;
+  margin: 1em 0 0.4em;
+}
+.md-preview p {
+  margin: 0.65em 0;
+}
+.md-preview ul, .md-preview ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+.md-preview ul { list-style-type: disc; }
+.md-preview ol { list-style-type: decimal; }
+.md-preview li {
+  margin: 0.25em 0;
+}
+.md-preview li:has(input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.3em;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+.md-preview input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  margin-top: 0.35em;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.md-preview blockquote {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.55em 1em;
+  margin: 0.8em 0;
+  border-radius: 0 8px 8px 0;
+  color: var(--text-secondary);
+}
+.md-preview code:not(pre code) {
+  background: var(--code-bg);
+  border: 1px solid var(--border-subtle);
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  font-family: var(--editor-code-font, "JetBrains Mono", "Cascadia Code", "Consolas", monospace);
+  font-variant-ligatures: var(--editor-font-ligatures, normal);
+  font-feature-settings: var(--editor-font-feature-settings, "liga" 1, "calt" 1);
+  font-size: 0.88em;
+}
+.md-preview .code-block-wrap {
+  position: relative;
+  margin: 0.9em 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--code-bg);
+}
+.md-preview .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.md-preview .code-copy-btn {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s ease;
+}
+.md-preview .code-copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.md-preview pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--editor-code-font, "JetBrains Mono", "Cascadia Code", "Consolas", monospace);
+  font-variant-ligatures: var(--editor-font-ligatures, normal);
+  font-feature-settings: var(--editor-font-feature-settings, "liga" 1, "calt" 1);
+  font-size: 0.88em;
+  line-height: 1.55;
+}
+.md-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  font-size: 0.92em;
+}
+.md-preview th, .md-preview td {
+  border: 1px solid var(--border-subtle);
+  padding: 7px 12px;
+  text-align: left;
+}
+.md-preview th {
+  background: var(--bg-elevated);
+  font-weight: 600;
+}
+.md-preview hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1.25em 0;
+}
+.md-preview a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Highlight.js minimal dual-theme tokens */
+.hljs-keyword, .hljs-selector-tag, .hljs-title { color: #c084fc; font-weight: 600; }
+.hljs-string, .hljs-attr, .hljs-addition { color: #34d399; }
+.hljs-number, .hljs-literal, .hljs-variable { color: #fbbf24; }
+.hljs-comment, .hljs-quote { color: #64748b; font-style: italic; }
+.hljs-built_in, .hljs-type, .hljs-function { color: #60a5fa; }
+html:not(.dark) .hljs-keyword, html:not(.dark) .hljs-selector-tag, html:not(.dark) .hljs-title { color: #7c3aed; }
+html:not(.dark) .hljs-string, html:not(.dark) .hljs-attr, html:not(.dark) .hljs-addition { color: #059669; }
+html:not(.dark) .hljs-number, html:not(.dark) .hljs-literal, html:not(.dark) .hljs-variable { color: #b45309; }
+html:not(.dark) .hljs-built_in, html:not(.dark) .hljs-type, html:not(.dark) .hljs-function { color: #2563eb; }
+
+/* Hover & active highlight for note titles across sidebar, tabs, search, and editor */
+.note-row-item {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+.note-row-item:hover {
+  background-color: var(--bg-hover);
+}
+.note-row-item .note-row-title {
+  transition: color 0.15s ease;
+}
+.note-row-item:hover .note-row-title {
+  color: var(--accent);
+}
+.note-row-item[data-active="true"] {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.note-card-item {
+  background-color: transparent;
+  border-color: var(--border-subtle);
+}
+.note-card-item[data-elevated="true"] {
+  background-color: var(--bg-elevated);
+}
+.note-card-item:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--accent);
+}
+.note-card-item .note-row-title {
+  color: var(--text-primary);
+  transition: color 0.15s ease;
+}
+.note-card-item:hover .note-row-title,
+.note-card-item[data-active="true"] .note-row-title {
+  color: var(--accent);
+}
+.note-card-item[data-active="true"] {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.note-tab-item {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+.note-tab-item:hover {
+  background-color: var(--bg-hover);
+}
+.note-tab-item .note-row-title {
+  transition: color 0.15s ease;
+}
+.note-tab-item:hover .note-row-title {
+  color: var(--accent);
+}
+.note-tab-item[data-active="true"] {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.note-editor-title-input {
+  color: var(--text-primary);
+  transition: color 0.15s ease;
+}
+.note-editor-title-input:hover:not(:focus):not(:disabled) {
+  color: var(--accent);
+}
