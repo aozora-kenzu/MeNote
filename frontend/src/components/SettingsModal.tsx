@@ -176,7 +176,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onUpdateResult?.(res);
     } catch (err: any) {
       const errRes: UpdateCheckResult = {
-        currentVersion: appInfo?.version || "1.0.0",
+        currentVersion: appInfo?.version || "1.1.0",
         latestVersion: "",
         hasUpdate: false,
         releaseUrl: "https://github.com/aozora-kenzu/MeNote/releases",
@@ -333,7 +333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className="px-2.5 py-2 text-[11px]"
             style={{ color: "var(--text-muted)" }}
           >
-            MeNote Portable v1.0.0
+            MeNote Portable v{appInfo?.version || "1.1.0"}
           </div>
         </div>
 
@@ -1150,7 +1150,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {tab === "about" && (() => {
               const info: AppInfo = appInfo || {
                 name: "MeNote",
-                version: "1.0.0",
+                version: "1.1.0",
                 developer: "AKZ Team",
                 email: "aozora@botsec.dev",
                 website: "https://botsec.dev",

@@ -7,7 +7,7 @@
 **Portable Offline Notepad Vault & Modern Note Manager**
 
 [![GitHub Release](https://img.shields.io/github/v/release/aozora-kenzu/MeNote?style=for-the-badge&color=10b981&label=Release)](https://github.com/aozora-kenzu/MeNote/releases)
-[![Version](https://img.shields.io/badge/Version-v1.0.0-dc2626?style=for-the-badge)](https://github.com/aozora-kenzu/MeNote/releases)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-dc2626?style=for-the-badge)](https://github.com/aozora-kenzu/MeNote/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0ea5e9?style=for-the-badge&logo=windows)](https://github.com/aozora-kenzu/MeNote)
 

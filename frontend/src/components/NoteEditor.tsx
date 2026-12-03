@@ -40,6 +40,8 @@ import {
   Scissors,
   ClipboardPaste,
   CheckCheck,
+  Link2,
+  Link2Off,
 } from "lucide-react";
 import brandLogo from "../assets/brand.png";
 import type { AppSettings, EditorPaneMode, Folder, Note } from "../types";
@@ -61,6 +63,29 @@ import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { CodeMirrorEditor, type CodeMirrorHandle } from "./CodeMirrorEditor";
 import { JsonPreview } from "./JsonPreview";
 import { HtmlPreview } from "./HtmlPreview";
+
+const CODE_LANG_STORAGE_KEY = "menote:codeLangByNote";
+
+function loadSavedCodeLangMap(): Record<string, CodeLanguageId> {
+  try {
+    const raw = window.localStorage.getItem(CODE_LANG_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCodeLangForNote(noteId: string, langId: CodeLanguageId): void {
+  try {
+    const map = loadSavedCodeLangMap();
+    map[noteId] = langId;
+    window.localStorage.setItem(CODE_LANG_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+}
 
 interface NoteEditorProps {
   lang: Lang;
@@ -149,12 +174,25 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   } | null>(null);
   const [codeLanguage, setCodeLanguage] =
     useState<CodeLanguageId>("javascript");
+  const [scrollSync, setScrollSync] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("menote:scrollSync") !== "false";
+    } catch {
+      return true;
+    }
+  });
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cmRef = useRef<CodeMirrorHandle>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const jsonPreviewRef = useRef<HTMLDivElement>(null);
+  const codePreviewRef = useRef<HTMLDivElement>(null);
+  const scrollSyncLockRef = useRef<{
+    source: "left" | "right" | null;
+    until: number;
+  }>({ source: null, until: 0 });
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const findInputRef = useRef<HTMLInputElement>(null);
 
@@ -163,12 +201,19 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     setUnlockError("");
     setTagInputOpen(false);
     setMoreMenuOpen(false);
-    if (note) {
-      setCodeLanguage(
-        detectCodeLanguageFromNote(note.title, note.sourcePath, note.content),
-      );
-    }
   }, [note?.id]);
+
+  useEffect(() => {
+    if (!note) return;
+    const saved = loadSavedCodeLangMap()[note.id];
+    if (saved) {
+      setCodeLanguage(saved);
+      return;
+    }
+    setCodeLanguage(
+      detectCodeLanguageFromNote(note.title, note.sourcePath, note.content),
+    );
+  }, [note?.id, note?.format]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -234,14 +279,26 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     }
   }, [matchOffsets.length, currentMatchIdx]);
 
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : true,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    setSystemPrefersDark(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const isDarkTheme = useMemo(() => {
     if (settings.theme === "dark") return true;
     if (settings.theme === "light") return false;
-    return (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches
-    );
-  }, [settings.theme]);
+    return systemPrefersDark;
+  }, [settings.theme, systemPrefersDark]);
 
   const usesCodeMirror = Boolean(
     note &&
@@ -646,6 +703,72 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   const ligatureStyle = resolveLigatureStyle(ligaturesOn);
 
   const effectivePane: EditorPaneMode = supportsPreview ? paneMode : "edit";
+  const scrollSyncSupported = Boolean(note && note.format !== "html");
+
+  const toggleScrollSync = () => {
+    setScrollSync((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("menote:scrollSync", String(next));
+      } catch {
+        // Abaikan jika storage tidak tersedia
+      }
+      return next;
+    });
+  };
+
+  const getRightScrollEl = (): HTMLDivElement | null => {
+    if (!note) return null;
+    if (note.format === "markdown") return previewRef.current;
+    if (note.format === "json") return jsonPreviewRef.current;
+    if (note.format === "code") return codePreviewRef.current;
+    return null;
+  };
+
+  const syncRightFromRatio = (ratio: number) => {
+    if (!scrollSync || effectivePane !== "split" || !scrollSyncSupported) return;
+    const now = performance.now();
+    if (
+      scrollSyncLockRef.current.source === "right" &&
+      now < scrollSyncLockRef.current.until
+    ) {
+      return;
+    }
+    const rightEl = getRightScrollEl();
+    if (!rightEl) return;
+    const max = rightEl.scrollHeight - rightEl.clientHeight;
+    if (max <= 0) return;
+    scrollSyncLockRef.current = { source: "left", until: now + 90 };
+    rightEl.scrollTop = Math.round(Math.max(0, Math.min(1, ratio)) * max);
+  };
+
+  const handleRightPaneScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!scrollSync || effectivePane !== "split" || !scrollSyncSupported) return;
+    const now = performance.now();
+    if (
+      scrollSyncLockRef.current.source === "left" &&
+      now < scrollSyncLockRef.current.until
+    ) {
+      return;
+    }
+    const el = e.currentTarget;
+    const max = el.scrollHeight - el.clientHeight;
+    const ratio = max > 0 ? el.scrollTop / max : 0;
+    scrollSyncLockRef.current = { source: "right", until: now + 90 };
+    if (usesCodeMirror) {
+      cmRef.current?.setScrollRatio(ratio);
+    } else if (textareaRef.current) {
+      const ta = textareaRef.current;
+      const taMax = ta.scrollHeight - ta.clientHeight;
+      if (taMax > 0) {
+        const nextTop = Math.round(ratio * taMax);
+        ta.scrollTop = nextTop;
+        if (gutterRef.current) {
+          gutterRef.current.scrollTop = nextTop;
+        }
+      }
+    }
+  };
   const editable = !note.isReadOnly && !note.isTrashed;
 
   const editorCtxItems: ContextMenuItem[] = (() => {
@@ -1069,6 +1192,46 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
               </div>
             );
           })()}
+
+          {effectivePane === "split" && (
+            <button
+              type="button"
+              disabled={!scrollSyncSupported}
+              onClick={() => {
+                if (scrollSyncSupported) toggleScrollSync();
+              }}
+              title={
+                !scrollSyncSupported
+                  ? t.editor.scrollSyncHtmlUnsupported
+                  : scrollSync
+                    ? t.editor.scrollSyncOn
+                    : t.editor.scrollSyncOff
+              }
+              className={`h-7 px-2 rounded-lg border flex items-center gap-1 text-[11px] transition-colors ${
+                scrollSyncSupported ? "cursor-pointer" : "opacity-40 cursor-not-allowed"
+              }`}
+              style={{
+                backgroundColor:
+                  scrollSyncSupported && scrollSync
+                    ? "var(--accent-soft)"
+                    : "var(--bg-input)",
+                borderColor:
+                  scrollSyncSupported && scrollSync
+                    ? "var(--accent)"
+                    : "var(--border-subtle)",
+                color:
+                  scrollSyncSupported && scrollSync
+                    ? "var(--accent)"
+                    : "var(--text-secondary)",
+              }}
+            >
+              {scrollSyncSupported && scrollSync ? (
+                <Link2 size={13} />
+              ) : (
+                <Link2Off size={13} />
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -1510,7 +1673,11 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           </span>
           <select
             value={codeLanguage}
-            onChange={(e) => setCodeLanguage(e.target.value as CodeLanguageId)}
+            onChange={(e) => {
+              const nextLang = e.target.value as CodeLanguageId;
+              setCodeLanguage(nextLang);
+              saveCodeLangForNote(note.id, nextLang);
+            }}
             className="h-6 px-2 rounded-md border text-[11px] outline-none cursor-pointer"
             style={{
               backgroundColor: "var(--bg-input)",
@@ -1690,6 +1857,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           >
             {usesCodeMirror ? (
               <CodeMirrorEditor
+                key={note.id}
                 ref={cmRef}
                 value={note.content}
                 readOnly={!editable}
@@ -1713,6 +1881,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 onContextMenu={(ev) =>
                   setEditorCtxMenu({ x: ev.clientX, y: ev.clientY })
                 }
+                onScroll={syncRightFromRatio}
               />
             ) : (
               <>
@@ -1753,9 +1922,12 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                     setEditorCtxMenu({ x: e.clientX, y: e.clientY });
                   }}
                   onScroll={(e) => {
+                    const el = e.currentTarget;
                     if (gutterRef.current) {
-                      gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+                      gutterRef.current.scrollTop = el.scrollTop;
                     }
+                    const max = el.scrollHeight - el.clientHeight;
+                    syncRightFromRatio(max > 0 ? el.scrollTop / max : 0);
                   }}
                   spellCheck={false}
                   placeholder={
@@ -1787,6 +1959,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           <div
             ref={previewRef}
             onClick={handlePreviewClick}
+            onScroll={handleRightPaneScroll}
             className="flex-1 min-w-0 h-full overflow-y-auto p-6 md-preview"
             style={
               {
@@ -1815,6 +1988,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
               content={note.content}
               codeFontFamily={codeFontFamilyCSS}
               onShowToast={onShowToast}
+              scrollContainerRef={jsonPreviewRef}
+              onScroll={handleRightPaneScroll}
             />
           </div>
         )}
@@ -1827,7 +2002,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
         {note.format === "code" && effectivePane !== "edit" && (
           <div
+            ref={codePreviewRef}
             onClick={handlePreviewClick}
+            onScroll={handleRightPaneScroll}
             className="flex-1 min-w-0 h-full overflow-y-auto p-6 md-preview"
             style={
               {

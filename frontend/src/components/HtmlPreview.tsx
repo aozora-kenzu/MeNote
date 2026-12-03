@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Globe, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { getMessages, type Lang } from '../i18n';
 
@@ -10,15 +10,32 @@ interface HtmlPreviewProps {
 export const HtmlPreview: React.FC<HtmlPreviewProps> = ({ lang, content }) => {
   const t = getMessages(lang);
   const [lightCanvas, setLightCanvas] = useState(true);
+  const [debouncedContent, setDebouncedContent] = useState(content);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedContent(content);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [content]);
 
   const srcDoc = useMemo(() => {
-    const raw = content || '';
-    const hasDocTag = /<!doctype|<html[\s>]/i.test(raw);
-    if (hasDocTag) {
-      return raw;
-    }
+    const raw = debouncedContent || '';
     const bg = lightCanvas ? '#ffffff' : '#0f172a';
     const fg = lightCanvas ? '#0f172a' : '#f1f5f9';
+    const baseCanvasStyle = `<style data-menote-canvas>html,body{background:${bg};color:${fg};}</style>`;
+
+    const hasDocTag = /<!doctype|<html[\s>]/i.test(raw);
+    if (hasDocTag) {
+      if (/<head[\s>]/i.test(raw)) {
+        return raw.replace(/<head(\s[^>]*)?>/i, (m) => `${m}\n${baseCanvasStyle}`);
+      }
+      if (/<html(\s[^>]*)?>/i.test(raw)) {
+        return raw.replace(/<html(\s[^>]*)?>/i, (m) => `${m}\n<head>${baseCanvasStyle}</head>`);
+      }
+      return `${baseCanvasStyle}\n${raw}`;
+    }
+
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -35,7 +52,7 @@ export const HtmlPreview: React.FC<HtmlPreviewProps> = ({ lang, content }) => {
 </head>
 <body>${raw}</body>
 </html>`;
-  }, [content, lightCanvas]);
+  }, [debouncedContent, lightCanvas]);
 
   return (
     <div className="w-full h-full flex flex-col" style={{ backgroundColor: 'var(--bg-surface)' }}>
@@ -69,10 +86,10 @@ export const HtmlPreview: React.FC<HtmlPreviewProps> = ({ lang, content }) => {
       </div>
 
       <div className="flex-1 min-h-0" style={{ backgroundColor: lightCanvas ? '#ffffff' : '#0f172a' }}>
-        {content.trim() ? (
+        {debouncedContent.trim() ? (
           <iframe
             title="HTML Preview"
-            sandbox="allow-same-origin"
+            sandbox=""
             srcDoc={srcDoc}
             className="w-full h-full border-0"
           />

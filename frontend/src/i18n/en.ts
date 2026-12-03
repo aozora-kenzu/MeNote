@@ -179,6 +179,10 @@ export const enMessages: Messages = {
     paneSplit: "Split View (Editor + Preview)",
     panePreview: "Preview Only",
     panePreviewOnly: "Only active in MD, JSON, HTML, or CODE mode",
+    scrollSyncOn: "Scroll Sync On (click to unlock)",
+    scrollSyncOff: "Scroll Sync Off (click to lock)",
+    scrollSyncHtmlUnsupported:
+      "Scroll sync is unavailable for sandboxed HTML preview",
     findReplaceTitle: "Find & Replace (Ctrl+F / Ctrl+H)",
     copyAllTitle: "Copy Entire Note Content",
     copyLabel: "Copy",

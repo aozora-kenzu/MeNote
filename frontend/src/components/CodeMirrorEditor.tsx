@@ -40,6 +40,7 @@ export interface CodeMirrorHandle {
   getSelection: () => { from: number; to: number; text: string };
   replaceSelection: (text: string) => void;
   insertSnippet: (prefix: string, suffix?: string, fallback?: string) => void;
+  setScrollRatio: (ratio: number) => void;
 }
 
 interface CodeMirrorEditorProps {
@@ -57,6 +58,7 @@ interface CodeMirrorEditorProps {
   onChange: (next: string) => void;
   onCursorChange: (line: number, col: number) => void;
   onContextMenu: (e: MouseEvent) => void;
+  onScroll?: (ratio: number) => void;
 }
 
 // Tema terang CodeMirror agar menyatu dengan tampilan Light Mode MeNote
@@ -98,7 +100,7 @@ function resolveLanguageExtension(mode: 'json' | 'html' | 'code', codeLang: Code
     case 'yaml':
       return yaml();
     case 'json':
-      return [json(), linter(jsonParseLinter() as unknown as () => Diagnostic[])];
+      return [json(), linter(jsonParseLinter() as unknown as () => Diagnostic[]), lintGutter()];
     case 'html':
       return html();
     case 'markdown':
@@ -125,17 +127,22 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
       onChange,
       onCursorChange,
       onContextMenu,
+      onScroll,
     },
     ref
   ) => {
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
+    const isSyncingExternalRef = useRef(false);
+    const suppressScrollRef = useRef(false);
     const onChangeRef = useRef(onChange);
     const onCursorRef = useRef(onCursorChange);
     const onCtxRef = useRef(onContextMenu);
+    const onScrollRef = useRef(onScroll);
     onChangeRef.current = onChange;
     onCursorRef.current = onCursorChange;
     onCtxRef.current = onContextMenu;
+    onScrollRef.current = onScroll;
 
     const langComp = useRef(new Compartment()).current;
     const themeComp = useRef(new Compartment()).current;
@@ -222,7 +229,7 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
           readOnlyComp.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
           placeholderComp.of(placeholder ? cmPlaceholder(placeholder) : []),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
+            if (update.docChanged && !isSyncingExternalRef.current) {
               onChangeRef.current(update.state.doc.toString());
             }
             if (update.selectionSet || update.docChanged) {
@@ -247,7 +254,16 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
       });
       viewRef.current = view;
 
+      const handleScrollerScroll = () => {
+        if (suppressScrollRef.current) return;
+        const scroller = view.scrollDOM;
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        onScrollRef.current?.(max > 0 ? scroller.scrollTop / max : 0);
+      };
+      view.scrollDOM.addEventListener('scroll', handleScrollerScroll, { passive: true });
+
       return () => {
+        view.scrollDOM.removeEventListener('scroll', handleScrollerScroll);
         view.destroy();
         viewRef.current = null;
       };
@@ -261,9 +277,14 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
       if (!view) return;
       const cur = view.state.doc.toString();
       if (cur !== value) {
-        view.dispatch({
-          changes: { from: 0, to: cur.length, insert: value },
-        });
+        isSyncingExternalRef.current = true;
+        try {
+          view.dispatch({
+            changes: { from: 0, to: cur.length, insert: value },
+          });
+        } finally {
+          isSyncingExternalRef.current = false;
+        }
       }
     }, [value]);
 
@@ -365,6 +386,19 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
           },
         });
         view.focus();
+      },
+      setScrollRatio: (ratio: number) => {
+        const view = viewRef.current;
+        if (!view) return;
+        const scroller = view.scrollDOM;
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        if (max <= 0) return;
+        const clamped = Math.max(0, Math.min(1, ratio));
+        suppressScrollRef.current = true;
+        scroller.scrollTop = Math.round(clamped * max);
+        window.requestAnimationFrame(() => {
+          suppressScrollRef.current = false;
+        });
       },
     }));
 

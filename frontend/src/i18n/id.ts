@@ -182,6 +182,10 @@ export const idMessages: Messages = {
     paneSplit: "Tampilan Terbagi (Editor + Pratinjau)",
     panePreview: "Hanya Pratinjau",
     panePreviewOnly: "Hanya aktif pada mode MD, JSON, HTML, atau CODE",
+    scrollSyncOn: "Sinkronisasi Scroll Aktif (klik untuk nonaktifkan)",
+    scrollSyncOff: "Sinkronisasi Scroll Nonaktif (klik untuk aktifkan)",
+    scrollSyncHtmlUnsupported:
+      "Sinkronisasi scroll tidak tersedia di pratinjau HTML sandbox",
     findReplaceTitle: "Cari & Ganti Teks (Ctrl+F / Ctrl+H)",
     copyAllTitle: "Salin Seluruh Isi Catatan",
     copyLabel: "Salin",

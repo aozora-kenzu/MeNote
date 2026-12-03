@@ -16,6 +16,8 @@ interface JsonPreviewProps {
   content: string;
   codeFontFamily: string;
   onShowToast: (type: 'info' | 'success' | 'error', msg: string) => void;
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
+  onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
 }
 
 export const JsonPreview: React.FC<JsonPreviewProps> = ({
@@ -23,11 +25,13 @@ export const JsonPreview: React.FC<JsonPreviewProps> = ({
   content,
   codeFontFamily,
   onShowToast,
+  scrollContainerRef,
+  onScroll,
 }) => {
   const t = getMessages(lang);
   const [viewMode, setViewMode] = useState<'tree' | 'formatted'>('tree');
   const [expandAllKey, setExpandAllKey] = useState(0);
-  const [defaultExpanded, setDefaultExpanded] = useState(true);
+  const [expandMode, setExpandMode] = useState<'auto' | 'all' | 'none'>('auto');
 
   const parsed = useMemo(() => {
     const trimmed = content.trim();
@@ -82,7 +86,7 @@ export const JsonPreview: React.FC<JsonPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDefaultExpanded(true);
+                  setExpandMode('all');
                   setExpandAllKey((k) => k + 1);
                 }}
                 className="px-2 py-1 rounded border text-[11px] cursor-pointer hover:bg-black/5 dark:hover:bg-white/5"
@@ -93,7 +97,7 @@ export const JsonPreview: React.FC<JsonPreviewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDefaultExpanded(false);
+                  setExpandMode('none');
                   setExpandAllKey((k) => k + 1);
                 }}
                 className="px-2 py-1 rounded border text-[11px] cursor-pointer hover:bg-black/5 dark:hover:bg-white/5"
@@ -137,6 +141,8 @@ export const JsonPreview: React.FC<JsonPreviewProps> = ({
 
       {/* Konten Preview JSON */}
       <div
+        ref={scrollContainerRef}
+        onScroll={onScroll}
         className="flex-1 overflow-auto p-4"
         style={{ fontFamily: codeFontFamily, fontSize: '13px' }}
       >
@@ -177,7 +183,7 @@ export const JsonPreview: React.FC<JsonPreviewProps> = ({
             name={null}
             value={parsed.data}
             depth={0}
-            defaultExpanded={defaultExpanded}
+            expandMode={expandMode}
             onCopyValue={async (valStr) => {
               try {
                 await navigator.clipboard.writeText(valStr);
@@ -197,10 +203,12 @@ const JsonTreeNode: React.FC<{
   name: string | number | null;
   value: unknown;
   depth: number;
-  defaultExpanded: boolean;
+  expandMode: 'auto' | 'all' | 'none';
   onCopyValue: (val: string) => void;
-}> = ({ name, value, depth, defaultExpanded, onCopyValue }) => {
-  const [expanded, setExpanded] = useState(depth < 2 ? true : defaultExpanded);
+}> = ({ name, value, depth, expandMode, onCopyValue }) => {
+  const [expanded, setExpanded] = useState(
+    expandMode === 'all' ? true : expandMode === 'none' ? false : depth < 2
+  );
   const isArray = Array.isArray(value);
   const isObject = value !== null && typeof value === 'object';
 
@@ -301,7 +309,7 @@ const JsonTreeNode: React.FC<{
               name={k}
               value={v}
               depth={depth + 1}
-              defaultExpanded={defaultExpanded}
+              expandMode={expandMode}
               onCopyValue={onCopyValue}
             />
           ))}

@@ -23,7 +23,7 @@ interface ContextMenuProps {
 export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
-  const [openSubId, setOpenSubId] = useState<string | null>(null);
+  const [openSub, setOpenSub] = useState<{ id: string; anchorEl: HTMLElement } | null>(null);
 
   useLayoutEffect(() => {
     const el = menuRef.current;
@@ -54,6 +54,10 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
     };
   }, [onClose]);
 
+  const activeSubItem = openSub
+    ? items.find((i) => i.id === openSub.id && i.children && i.children.length > 0)
+    : undefined;
+
   return (
     <div
       ref={menuRef}
@@ -73,7 +77,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
           <React.Fragment key={item.id}>
             <div
               className="relative"
-              onMouseEnter={() => setOpenSubId(hasChildren ? item.id : null)}
+              onMouseEnter={(e) =>
+                setOpenSub(hasChildren ? { id: item.id, anchorEl: e.currentTarget } : null)
+              }
             >
               <button
                 type="button"
@@ -101,35 +107,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
                   {hasChildren && <ChevronRight size={13} style={{ color: 'var(--text-muted)' }} />}
                 </span>
               </button>
-
-              {hasChildren && openSubId === item.id && (
-                <div
-                  className="absolute left-full top-0 ml-1 min-w-[180px] max-h-64 overflow-y-auto rounded-xl border p-1.5 z-50"
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    borderColor: 'var(--border-strong)',
-                    boxShadow: 'var(--shadow-lg)',
-                  }}
-                >
-                  {item.children!.map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      disabled={sub.disabled}
-                      onClick={() => {
-                        if (sub.disabled) return;
-                        sub.onClick?.();
-                        onClose();
-                      }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {sub.icon}
-                      <span className="truncate">{sub.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
             {item.dividerAfter && (
               <div className="my-1 border-t" style={{ borderColor: 'var(--border-subtle)' }} />
@@ -137,6 +114,78 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }
           </React.Fragment>
         );
       })}
+
+      {activeSubItem && openSub && (
+        <SubmenuPanel
+          key={activeSubItem.id}
+          anchorEl={openSub.anchorEl}
+          items={activeSubItem.children!}
+          onClose={onClose}
+        />
+      )}
+    </div>
+  );
+};
+
+const SubmenuPanel: React.FC<{
+  anchorEl: HTMLElement;
+  items: ContextMenuItem[];
+  onClose: () => void;
+}> = ({ anchorEl, items, onClose }) => {
+  const subRef = useRef<HTMLDivElement>(null);
+  const [subPos, setSubPos] = useState<{ left: number; top: number }>(() => {
+    const r = anchorEl.getBoundingClientRect();
+    return { left: r.right + 4, top: r.top };
+  });
+
+  useLayoutEffect(() => {
+    const subEl = subRef.current;
+    if (!subEl) return;
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const subRect = subEl.getBoundingClientRect();
+
+    let left = anchorRect.right + 4;
+    if (left + subRect.width > window.innerWidth - 8) {
+      left = Math.max(8, anchorRect.left - subRect.width - 4);
+    }
+
+    let top = anchorRect.top;
+    if (top + subRect.height > window.innerHeight - 8) {
+      top = Math.max(8, window.innerHeight - subRect.height - 8);
+    }
+
+    setSubPos({ left, top });
+  }, [anchorEl, items]);
+
+  return (
+    <div
+      ref={subRef}
+      className="fixed z-[60] min-w-[180px] max-h-[min(16rem,calc(100vh-16px))] overflow-y-auto rounded-xl border p-1.5"
+      style={{
+        left: subPos.left,
+        top: subPos.top,
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-strong)',
+        boxShadow: 'var(--shadow-lg)',
+      }}
+    >
+      {items.map((sub) => (
+        <button
+          key={sub.id}
+          type="button"
+          disabled={sub.disabled}
+          onClick={() => {
+            if (sub.disabled) return;
+            sub.onClick?.();
+            onClose();
+          }}
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          {sub.icon}
+          <span className="truncate">{sub.label}</span>
+        </button>
+      ))}
     </div>
   );
 };

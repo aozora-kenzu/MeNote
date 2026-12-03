@@ -173,6 +173,9 @@ export interface Messages {
     paneSplit: string;
     panePreview: string;
     panePreviewOnly: string;
+    scrollSyncOn: string;
+    scrollSyncOff: string;
+    scrollSyncHtmlUnsupported: string;
     findReplaceTitle: string;
     copyAllTitle: string;
     copyLabel: string;
