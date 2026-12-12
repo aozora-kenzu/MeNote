@@ -1,10 +1,11 @@
 <div align="center">
 
-<img src="frontend/src/assets/brand.png" alt="MeNote Logo" width="84" />
+<img src="frontend/src/assets/brand.png" alt="MeNote Logo" width="96" height="96" />
 
-# MeNote Portable
+<h1>MeNote (v1.1.0)</h1>
 
-**Portable Offline Notepad Vault & Modern Note Manager**
+<p><strong>Portable Offline Notepad Vault &amp; Modern Note Manager</strong><br />
+Built with <strong>Go 1.26</strong> + <strong>Wails v2.17</strong> + <strong>React 19</strong> &middot; TypeScript + SQLite &middot; Portable single-file .exe</p>
 
 <p>
   <a href="https://github.com/aozora-kenzu/MeNote/releases"><img src="https://badges.botsec.dev/github/v/release/aozora-kenzu/MeNote?logo=github&amp;logoColor=white" alt="Release" /></a>
@@ -26,13 +27,15 @@
   <a href="https://botsec.dev"><img src="https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&amp;logoColor=white" alt="Website" /></a>
 </p>
 
+[**Download Portable `.exe` (Latest Release)**](https://github.com/aozora-kenzu/MeNote/releases/latest)
+
 </div>
 
 ---
 
 ## Overview
 
-**MeNote Portable** is a fast, lightweight, offline-first desktop note vault and multi-format notepad built with **Go + Wails v2 + React + TypeScript + SQLite**. Designed to run as a single portable executable without installation, it keeps all your notes, folders, encrypted secrets, version snapshots, and WebView2 cache inside a self-contained `MeNoteData/` folder next to `MeNote.exe`.
+**MeNote** is a fast, lightweight, offline-first desktop note vault and multi-format notepad built with **Go + Wails v2 + React + TypeScript + SQLite**. Designed to run as a single portable executable without installation, it keeps all your notes, folders, encrypted secrets, version snapshots, and WebView2 cache inside a self-contained `MeNoteData/` folder next to `MeNote.exe`.
 
 ---
 
@@ -51,7 +54,7 @@
 
 ---
 
-## Key Features
+## Highlights
 
 - **100% Portable & Offline-First**
   - Zero installer or registry footprint — copy the folder to a USB drive, local disk, or synced folder and run directly.
@@ -92,29 +95,20 @@
 
 ---
 
-## Project Structure
+## Portable Setup & Directory Layout
+
+Download the latest portable build from [GitHub Releases](https://github.com/aozora-kenzu/MeNote/releases/latest), place `MeNote.exe` in any folder (USB drive, local disk, or synced folder) and run it — no installation required.
 
 ```text
 MeNote/
-├── main.go                     # Wails app bootstrap & window configuration
-├── app.go                      # Go <-> Frontend bindings, watcher & updater hooks
-├── wails.json                  # Wails v2 build metadata
-├── LICENSE                     # MIT License
-├── internal/
-│   ├── crypto/                 # AES-256-GCM encryption & PBKDF2 PIN hashing
-│   ├── store/                  # Modular SQLite persistence (notes, folders, versions, backup)
-│   └── updater/                # GitHub Releases update checker & portable self-updater
-├── frontend/
-│   └── src/
-│       ├── components/         # React UI components (Editor, Sidebar, Modals, Settings)
-│       ├── i18n/               # Modular localization dictionaries (id & en)
-│       └── utils/              # Font resolution & formatting utilities
-└── build/                      # Application icons & Windows packaging assets
+├── MeNote.exe
+└── MeNoteData/
+    └── menote.db    # SQLite database (WAL mode) — notes, folders, versions, settings
 ```
 
 ---
 
-## Development & Build
+## Build, Test & Publish from Source
 
 ### Prerequisites
 
@@ -140,13 +134,34 @@ wails build
 
 ---
 
-## Author & Links
+## Solution Architecture
 
-- **Developer**: AKZ Team
-- **Email**: [aozora@botsec.dev](mailto:aozora@botsec.dev)
-- **Website**: [https://botsec.dev](https://botsec.dev)
-- **Telegram**: [https://t.me/AozoraKZ](https://t.me/AozoraKZ)
-- **Repository**: [https://github.com/aozora-kenzu/MeNote](https://github.com/aozora-kenzu/MeNote)
+```text
+MeNote/
+├── main.go                     # Wails app bootstrap & window configuration
+├── app.go                      # Go <-> Frontend bindings, watcher & updater hooks
+├── wails.json                  # Wails v2 build metadata
+├── LICENSE                     # MIT License
+├── internal/
+│   ├── crypto/                 # AES-256-GCM encryption & PBKDF2 PIN hashing
+│   ├── store/                  # Modular SQLite persistence (notes, folders, versions, backup)
+│   └── updater/                # GitHub Releases update checker & portable self-updater
+├── frontend/
+│   └── src/
+│       ├── components/         # React UI components (Editor, Sidebar, Modals, Settings)
+│       ├── i18n/               # Modular localization dictionaries (id & en)
+│       └── utils/              # Font resolution & formatting utilities
+└── build/                      # Application icons & Windows packaging assets
+```
+
+---
+
+## Support & Links
+
+- **Developer:** AKZ Team (`aozora@botsec.dev`)
+- **Repository:** [https://github.com/aozora-kenzu/MeNote](https://github.com/aozora-kenzu/MeNote)
+- **Website:** [https://botsec.dev](https://botsec.dev)
+- **Telegram:** [https://t.me/AozoraKZ](https://t.me/AozoraKZ)
 
 ---
 
