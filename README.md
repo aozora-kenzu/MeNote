@@ -6,17 +6,25 @@
 
 **Portable Offline Notepad Vault & Modern Note Manager**
 
-[![GitHub Release](https://img.shields.io/github/v/release/aozora-kenzu/MeNote?style=for-the-badge&color=10b981&label=Release)](https://github.com/aozora-kenzu/MeNote/releases)
-[![Version](https://img.shields.io/badge/Version-v1.1.0-dc2626?style=for-the-badge)](https://github.com/aozora-kenzu/MeNote/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0ea5e9?style=for-the-badge&logo=windows)](https://github.com/aozora-kenzu/MeNote)
+<p>
+  <a href="https://github.com/aozora-kenzu/MeNote/releases"><img src="https://badges.botsec.dev/github/v/release/aozora-kenzu/MeNote?logo=github&amp;logoColor=white" alt="Release" /></a>
+  <a href="https://github.com/aozora-kenzu/MeNote/commits/main"><img src="https://badges.botsec.dev/github/last-commit/aozora-kenzu/MeNote?logo=github&amp;logoColor=white" alt="Last commit" /></a>
+</p>
 
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Wails](https://img.shields.io/badge/Wails-v2.17-DF0000?style=flat-square)](https://wails.io/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+<p>
+  <a href="LICENSE"><img src="https://badges.botsec.dev/github/license/aozora-kenzu/MeNote?logo=github&amp;logoColor=white" alt="License" /></a>
+  <a href="https://github.com/aozora-kenzu/MeNote/releases"><img src="https://badges.botsec.dev/github/downloads/aozora-kenzu/MeNote/total?logo=github&amp;logoColor=white" alt="Total downloads" /></a>
+  <img src="https://badges.botsec.dev/badge/Windows-10%2F11-0078D4" alt="Windows 10/11" />
+  <a href="https://go.dev/"><img src="https://badges.botsec.dev/badge/Go-1.26-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.26" /></a>
+  <a href="https://wails.io/"><img src="https://badges.botsec.dev/badge/Wails-v2.17-DF0000?logo=wails&amp;logoColor=white" alt="Wails v2.17" /></a>
+  <a href="https://react.dev/"><img src="https://badges.botsec.dev/badge/React-19-61DAFB?logo=react&amp;logoColor=white" alt="React 19" /></a>
+</p>
+
+<p>
+  <a href="https://t.me/AozoraKZ"><img src="https://badges.botsec.dev/badge/Telegram-2CA5E0?logo=telegram&amp;logoColor=white" alt="Telegram" /></a>
+  <a href="mailto:aozora@botsec.dev"><img src="https://badges.botsec.dev/badge/Email-D14836?logo=gmail&amp;logoColor=white" alt="Email" /></a>
+  <a href="https://botsec.dev"><img src="https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&amp;logoColor=white" alt="Website" /></a>
+</p>
 
 </div>
 
