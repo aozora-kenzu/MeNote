@@ -158,10 +158,12 @@ MeNote/
 
 ## Support & Links
 
-- **Developer:** AKZ Team (`aozora@botsec.dev`)
-- **Repository:** [https://github.com/aozora-kenzu/MeNote](https://github.com/aozora-kenzu/MeNote)
+- **Developer:** Aozora Kenzu
+- **Organization:** AKZ Team
+- **Email:** [aozora@botsec.dev](mailto:aozora@botsec.dev)
 - **Website:** [https://botsec.dev](https://botsec.dev)
-- **Telegram:** [https://t.me/AozoraKZ](https://t.me/AozoraKZ)
+- **Telegram:** [@AozoraKZ](https://t.me/AozoraKZ)
+- **Repository:** [aozora-kenzu/MeNote](https://github.com/aozora-kenzu/MeNote)
 
 ---
 
