@@ -176,6 +176,7 @@ export interface Messages {
     scrollSyncOn: string;
     scrollSyncOff: string;
     scrollSyncHtmlUnsupported: string;
+    scrollSyncSplitOnly: string;
     findReplaceTitle: string;
     copyAllTitle: string;
     copyLabel: string;
@@ -415,6 +416,7 @@ export interface Messages {
     aboutDesc: string;
     updateCardTitle: string;
     updateCardSubtitle: (ver: string) => string;
+    autoCheckUpdatesLabel: string;
     updateCheckBtn: string;
     updateCheckingBtn: string;
     updateUpToDate: (ver: string) => string;
@@ -424,12 +426,14 @@ export interface Messages {
     updateDownloadBtn: string;
     updateAndRestartBtn: string;
     updateDownloading: string;
+    updateVerifying: string;
     updateExtracting: string;
     updateRestarting: string;
     updateApplyErr: (err: string) => string;
     updateViewReleaseBtn: string;
     metaVersion: string;
     metaDeveloper: string;
+    metaOrganization: string;
     metaEmail: string;
     metaWebsite: string;
     metaTelegram: string;
@@ -438,6 +442,7 @@ export interface Messages {
     metaBuiltWith: string;
     metaAppFolder: string;
     metaDataFolder: string;
+    githubProfileBtn: string;
     openGithubBtn: string;
     contactTelegramBtn: string;
     shortcutsTitle: string;

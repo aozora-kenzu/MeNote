@@ -22,8 +22,8 @@ const (
 )
 
 var (
-	ErrInvalidPassword = errors.New("kata sandi atau PIN salah")
-	ErrCorruptPayload  = errors.New("data terenkripsi tidak valid")
+	ErrInvalidPassword = errors.New("incorrect password or PIN")
+	ErrCorruptPayload  = errors.New("invalid encrypted payload")
 )
 
 func deriveKey(secret string, salt []byte) []byte {
@@ -33,12 +33,12 @@ func deriveKey(secret string, salt []byte) []byte {
 // EncryptText encrypts plaintext using AES-256-GCM with a PBKDF2-SHA256 derived key.
 func EncryptText(plaintext, password string) (cipherB64, saltB64 string, err error) {
 	if password == "" {
-		return "", "", errors.New("kata sandi tidak boleh kosong")
+		return "", "", errors.New("password cannot be empty")
 	}
 
 	salt := make([]byte, saltLength)
 	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
-		return "", "", fmt.Errorf("gagal membuat salt acak: %w", err)
+		return "", "", fmt.Errorf("failed to generate random salt: %w", err)
 	}
 
 	key := deriveKey(password, salt)
@@ -54,7 +54,7 @@ func EncryptText(plaintext, password string) (cipherB64, saltB64 string, err err
 
 	nonce := make([]byte, gcm.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", "", fmt.Errorf("gagal membuat nonce acak: %w", err)
+		return "", "", fmt.Errorf("failed to generate random nonce: %w", err)
 	}
 
 	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
@@ -105,7 +105,7 @@ func DecryptText(cipherB64, saltB64, password string) (string, error) {
 // HashPIN hashes an app PIN/password with a random salt for secure verification.
 func HashPIN(pin string) (string, error) {
 	if strings.TrimSpace(pin) == "" {
-		return "", errors.New("PIN tidak boleh kosong")
+		return "", errors.New("PIN cannot be empty")
 	}
 
 	salt := make([]byte, saltLength)

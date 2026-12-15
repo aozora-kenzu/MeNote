@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="frontend/src/assets/brand.png" alt="MeNote Logo" width="96" height="96" />
+<img src="build/appicon.png" alt="MeNote Logo" width="96" height="96" />
 
-<h1>MeNote (v1.1.0)</h1>
+<h1>MeNote v1 (v1.2.0)</h1>
 
 <p><strong>Portable Offline Notepad Vault &amp; Modern Note Manager</strong><br />
-Built with <strong>Go 1.26</strong> + <strong>Wails v2.17</strong> + <strong>React 19</strong> &middot; TypeScript + SQLite &middot; Portable single-file .exe</p>
+Built with <strong>Go 1.26</strong> + <strong>Wails v2.17</strong> + <strong>React 19</strong> &middot; TypeScript + CodeMirror 6 + SQLite &middot; Portable single-file <code>.exe</code></p>
 
 <p>
   <a href="https://github.com/aozora-kenzu/MeNote/releases"><img src="https://badges.botsec.dev/github/v/release/aozora-kenzu/MeNote?logo=github&amp;logoColor=white" alt="Release" /></a>
@@ -33,22 +33,23 @@ Built with <strong>Go 1.26</strong> + <strong>Wails v2.17</strong> + <strong>Rea
 
 ---
 
+![MeNote Split Markdown Editor](docs/screenshots/editor-markdown.png)
+
+---
+
 ## Overview
 
-**MeNote** is a fast, lightweight, offline-first desktop note vault and multi-format notepad built with **Go + Wails v2 + React + TypeScript + SQLite**. Designed to run as a single portable executable without installation, it keeps all your notes, folders, encrypted secrets, version snapshots, and WebView2 cache inside a self-contained `MeNoteData/` folder next to `MeNote.exe`.
+**MeNote** is a fast, lightweight, offline-first desktop note vault and multi-format notepad built with **Go 1.26 + Wails v2 + React 19 + TypeScript + CodeMirror 6 + SQLite**. Designed as a single portable executable with zero Windows Registry or `%AppData%` footprint, it keeps all notes, folders, encrypted secrets, version snapshots, window geometry, and runtime cache inside a self-contained `./data/` directory right next to `MeNote.exe`.
 
 ---
 
 ## Screenshots
 
-### Markdown Split Editor & Workspace
-![MeNote Split Markdown Editor](docs/screenshots/editor-markdown.png)
+| Markdown Split Editor & Workspace | Startup View (Collapsed Sidebar) |
+| :---: | :---: |
+| ![MeNote Split Markdown Editor](docs/screenshots/editor-markdown.png) | ![MeNote Startup View](docs/screenshots/home.png) |
 
-### Startup View (Collapsed Tree Sidebar)
-![MeNote Startup View](docs/screenshots/home.png)
-
-### Settings & About
-| Appearance & Font Ligatures | About & Auto-Updater |
+| Appearance & Font Ligatures | About & SHA-256 Self-Updater |
 | :---: | :---: |
 | ![Appearance Settings](docs/screenshots/settings-appearance.png) | ![About & Update Check](docs/screenshots/settings-about.png) |
 
@@ -56,54 +57,49 @@ Built with <strong>Go 1.26</strong> + <strong>Wails v2.17</strong> + <strong>Rea
 
 ## Highlights
 
-- **100% Portable & Offline-First**
-  - Zero installer or registry footprint — copy the folder to a USB drive, local disk, or synced folder and run directly.
-  - All data is stored in `MeNoteData/menote.db` (SQLite WAL mode) with automatic persistence of window state (including maximized state).
+- **100% Portable & Self-Contained (`./data/`)**
+  - Zero installer, zero Windows Registry entries, and zero `%AppData%` files — copy the folder to a USB drive, local disk, or synced cloud drive and run directly.
+  - Persists notes in `./data/menote.db` (SQLite WAL mode) and restores window position, size, and `Maximized` state from `./data/window-state.json` (with automatic one-time migration from legacy `./MeNoteData/`).
+- **Zed.dev-Inspired GitHub Dark Shell & `IoskeleyMono` Typography**
+  - Frameless custom titlebar, multi-tab workspace, collapsible Explorer sidebar (`Ctrl+B`), Command Palette (`Ctrl+K`), Focus/Zen Mode (`F11`), and embedded `IoskeleyMono` typography with ligature controls.
 - **Multi-Format Editor (CodeMirror 6)**
   - Supports **Markdown** (interactive checklists, tables, syntax-highlighted code blocks), **Plain Text (`.txt`)**, **Extensionless Raw Text**, **JSON** (validator + interactive Tree Viewer), **HTML** (sandboxed live web preview), and **Code / Script**.
-  - Bundled offline developer fonts (`JetBrains Mono`, `Fira Code`, `Iosevka`, `IBM Plex Mono`, `Source Code Pro`, `Inconsolata`) plus installed Windows monospace fonts with ligature support.
-- **Zero-Trust Security & Encryption**
+- **Backend-Enforced App PIN & AES-256-GCM Vault Security**
   - **Per-Note AES-256-GCM Encryption** with PBKDF2-SHA256 key derivation (`120,000` iterations) and temporary session unlock/relock controls.
-  - **Application Lock PIN** to protect the entire vault on startup.
-- **Organization, Search & Version History**
-  - Collapsible tree sidebar, custom color folders, pinned notes, tags, read-only lock, trash bin, and instant full-text search (`Ctrl+K` / `Ctrl+Shift+F`).
-  - Automatic & manual note version snapshots with 1-click restore.
-- **Drive Sync, Import/Export & Backup**
-  - Drag-and-drop files or entire folders straight into MeNote (including extensionless text files).
-  - **Watched Folders** with optional two-way write-back to disk.
-  - 1-click backup and restore via `.db` snapshots and `.zip` archives.
-- **Built-In Portable Self-Updater**
-  - Automatically checks [GitHub Releases](https://github.com/aozora-kenzu/MeNote/releases) in the background or manually from **Settings → About**.
-  - Supports **1-click Update & Restart**: downloads the `.exe` or `.zip` release asset, validates the Windows executable, swaps the binary safely with rollback protection, and restarts MeNote without touching `MeNoteData/`.
-- **Bilingual UI**
-  - Instant switching between **Bahasa Indonesia** and **English**.
+  - **Backend-Enforced Application Lock PIN** that blocks all note, folder, search, backup, and export bindings until unlocked.
+- **Recursive Watched Folders, Version History & Backups**
+  - Drag-and-drop files or entire folder trees straight into MeNote.
+  - **Recursive Watched Folders** via `fsnotify` (automatically monitoring existing and newly created subdirectories) with optional two-way write-back to disk.
+  - Automatic and manual note version snapshots with 1-click restore, plus `.db` and `.zip` backup/restore.
+- **SHA-256 Verified Portable Self-Updater**
+  - Checks [GitHub Releases](https://github.com/aozora-kenzu/MeNote/releases) automatically on startup (configurable) or manually from **Settings → About**, verifies `.sha256` checksums, and atomically replaces `MeNote.exe` with rollback protection without touching `./data/`.
 
 ---
 
-## Keyboard Shortcuts
+## Supported Capabilities
 
-| Shortcut | Action |
+| Capability | Details |
 | :--- | :--- |
-| `Ctrl + N` | Create new note |
-| `Ctrl + K` | Quick search & command palette |
-| `Ctrl + Shift + F` | Open global search in sidebar |
-| `Ctrl + B` | Collapse / expand sidebar |
-| `F2` | Rename selected note in explorer |
-| `Ctrl + W` | Close active tab |
-| `Ctrl + F` / `Ctrl + H` | Find & replace inside active note |
-| `F11` | Toggle Focus Mode |
+| **Note Formats** | Markdown (`.md`), Plain Text (`.txt`), Extensionless Raw, JSON (`.json`), HTML (`.html`), Code / Script |
+| **Encryption & Auth** | Per-note AES-256-GCM (PBKDF2-SHA256, 120k iterations) + Backend-enforced App PIN lock |
+| **Drive Integration** | Multi-file/folder import, drag-and-drop, recursive `fsnotify` watched folders, two-way write-back |
+| **Backup & Export** | SQLite `VACUUM INTO` `.db` snapshots, `.zip` archive export, per-note `.txt`/`.md`/`.html`/`.json`/raw export |
+| **Keyboard Shortcuts** | `Ctrl+N` (New), `Ctrl+K` (Palette), `Ctrl+Shift+F` (Search), `Ctrl+B` (Sidebar), `F2` (Rename), `Ctrl+W` (Close Tab), `Ctrl+F`/`H` (Find/Replace), `F11` (Focus Mode) |
 
 ---
 
 ## Portable Setup & Directory Layout
 
-Download the latest portable build from [GitHub Releases](https://github.com/aozora-kenzu/MeNote/releases/latest), place `MeNote.exe` in any folder (USB drive, local disk, or synced folder) and run it — no installation required.
+Download `MeNote.exe` (or `MeNote-vX.Y.Z-win-x64-portable.zip`) from [GitHub Releases](https://github.com/aozora-kenzu/MeNote/releases/latest), place `MeNote.exe` in any folder, and launch it:
 
 ```text
 MeNote/
 ├── MeNote.exe
-└── MeNoteData/
-    └── menote.db    # SQLite database (WAL mode) — notes, folders, versions, settings
+└── data/
+    ├── menote.db          # SQLite database (WAL mode) — notes, folders, versions, settings
+    ├── window-state.json  # Persisted window coordinates, size, and Maximized state
+    ├── backups/           # Local database and ZIP backups
+    └── .webview2/         # Portable WebView2 user data cache
 ```
 
 ---
@@ -113,24 +109,20 @@ MeNote/
 ### Prerequisites
 
 - **Go** `1.26+`
-- **Node.js** `18+` & **npm**
+- **Node.js** `20+` & **npm**
 - **Wails CLI** `v2` (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 
 ### Commands
 
-```bash
-# Run in live development mode (hot reload)
-wails dev
+```bat
+:: Regenerate application & brand icons from img\windows_icon.png (optional)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\generate-icon.ps1
 
-# Run all Go unit tests
-go test -v ./...
-
-# Type-check and build frontend assets
-cd frontend && npm run build
-
-# Build production Windows portable executable (build/bin/MeNote.exe)
-wails build
+:: Run all Go unit tests, build frontend, and publish portable win-x64 .exe + .sha256
+build.bat --no-pause
 ```
+
+Artifacts are written to `dist\win-x64\MeNote.exe` and `dist\win-x64\MeNote.exe.sha256`.
 
 ---
 
@@ -138,20 +130,26 @@ wails build
 
 ```text
 MeNote/
-├── main.go                     # Wails app bootstrap & window configuration
-├── app.go                      # Go <-> Frontend bindings, watcher & updater hooks
-├── wails.json                  # Wails v2 build metadata
-├── LICENSE                     # MIT License
+├── main.go                     # Wails bootstrap, window state restoration & SingleInstanceLock
+├── app.go                      # Wails bindings, backend App PIN guard & recursive folder watcher
+├── wails.json                  # Wails v2 build & version metadata
+├── build.bat                   # Windows build entrypoint (supports --no-pause)
+├── scripts/
+│   ├── generate-icon.ps1       # Icon generator from img/windows_icon.png (.png & multi-size .ico)
+│   └── publish.ps1             # Test, frontend build, Wails publish & SHA-256 generator
 ├── internal/
-│   ├── crypto/                 # AES-256-GCM encryption & PBKDF2 PIN hashing
-│   ├── store/                  # Modular SQLite persistence (notes, folders, versions, backup)
-│   └── updater/                # GitHub Releases update checker & portable self-updater
+│   ├── crypto/                 # AES-256-GCM encryption & PBKDF2-SHA256 PIN hashing
+│   ├── store/                  # SQLite persistence, portable ./data/ paths, window-state.json & sync
+│   └── updater/                # GitHub Releases checker, SHA-256 verifier & self-replace script
 ├── frontend/
 │   └── src/
-│       ├── components/         # React UI components (Editor, Sidebar, Modals, Settings)
-│       ├── i18n/               # Modular localization dictionaries (id & en)
+│       ├── assets/fonts/       # Embedded IoskeleyMono font files
+│       ├── components/         # React UI components (CodeMirror 6, Sidebar, Modals, Settings)
+│       ├── i18n/               # Localization dictionaries (en & id)
 │       └── utils/              # Font resolution & formatting utilities
-└── build/                      # Application icons & Windows packaging assets
+└── .github/workflows/
+    ├── ci.yml                  # Automated test & build verification on push/PR
+    └── release.yml             # Tag-triggered portable release (4 artifacts)
 ```
 
 ---
@@ -169,4 +167,4 @@ MeNote/
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE) — Copyright © 2026 AKZ Team.
+This project is licensed under the [MIT License](LICENSE) — Copyright © 2026 Aozora Kenzu / AKZ Team.

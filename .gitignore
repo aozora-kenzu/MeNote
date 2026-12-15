@@ -1,4 +1,8 @@
-# Wails & Build Outputs
+# Build & Publish Outputs
+dist/
+bin/
+obj/
+.vs/
 build/bin/
 frontend/dist/
 frontend/package.json.md5
@@ -7,10 +11,20 @@ frontend/package.json.md5
 node_modules/
 frontend/node_modules/
 
-# Portable Runtime Data & SQLite Temp Files
+# Portable Runtime Data, Secrets & SQLite Files
+data/
 MeNoteData/
+*.db
 *.db-wal
 *.db-shm
+.env
+settings.json
+
+# Agent / Review / Release Temp Files
+PLAN.md
+REVIEW.md
+CODE_REVIEW.md
+RELEASE_NOTES.md
 
 # OS / Editor
 .DS_Store

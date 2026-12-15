@@ -20,7 +20,6 @@ import {
 } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { tags } from '@lezer/highlight';
 import { javascript } from '@codemirror/lang-javascript';
 import { html } from '@codemirror/lang-html';
@@ -61,23 +60,41 @@ interface CodeMirrorEditorProps {
   onScroll?: (ratio: number) => void;
 }
 
-// Tema terang CodeMirror agar menyatu dengan tampilan Light Mode MeNote
+// Strict GitHub Dark syntax highlighting (replaces One Dark per AGENTS.md)
+const githubDarkHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: '#f85149', fontWeight: '600' },
+  { tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName], color: '#e6edf3' },
+  { tag: [tags.function(tags.variableName), tags.labelName], color: '#bc8cff' },
+  { tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)], color: '#58a6ff' },
+  { tag: [tags.definition(tags.name), tags.separator], color: '#e6edf3' },
+  { tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace], color: '#d29922' },
+  { tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link, tags.special(tags.string)], color: '#58a6ff' },
+  { tag: [tags.meta, tags.comment], color: '#8b949e', fontStyle: 'italic' },
+  { tag: tags.strong, fontWeight: 'bold', color: '#e6edf3' },
+  { tag: tags.emphasis, fontStyle: 'italic', color: '#e6edf3' },
+  { tag: tags.link, textDecoration: 'underline', color: '#58a6ff' },
+  { tag: tags.heading, fontWeight: 'bold', color: '#58a6ff' },
+  { tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: '#58a6ff' },
+  { tag: [tags.processingInstruction, tags.string, tags.inserted], color: '#3fb950' },
+  { tag: tags.invalid, color: '#f85149' },
+]);
+
 const lightHighlightStyle = HighlightStyle.define([
-  { tag: tags.keyword, color: '#7c3aed', fontWeight: '600' },
-  { tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName], color: '#0f172a' },
-  { tag: [tags.function(tags.variableName), tags.labelName], color: '#2563eb' },
-  { tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)], color: '#d97706' },
-  { tag: [tags.definition(tags.name), tags.separator], color: '#334155' },
-  { tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace], color: '#b45309' },
-  { tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link, tags.special(tags.string)], color: '#0284c7' },
-  { tag: [tags.meta, tags.comment], color: '#64748b', fontStyle: 'italic' },
+  { tag: tags.keyword, color: '#cf222e', fontWeight: '600' },
+  { tag: [tags.name, tags.deleted, tags.character, tags.propertyName, tags.macroName], color: '#1f2328' },
+  { tag: [tags.function(tags.variableName), tags.labelName], color: '#8250df' },
+  { tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)], color: '#0550ae' },
+  { tag: [tags.definition(tags.name), tags.separator], color: '#24292f' },
+  { tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace], color: '#953800' },
+  { tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link, tags.special(tags.string)], color: '#0550ae' },
+  { tag: [tags.meta, tags.comment], color: '#59636e', fontStyle: 'italic' },
   { tag: tags.strong, fontWeight: 'bold' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.link, textDecoration: 'underline' },
-  { tag: tags.heading, fontWeight: 'bold', color: '#dc2626' },
-  { tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: '#0284c7' },
-  { tag: [tags.processingInstruction, tags.string, tags.inserted], color: '#059669' },
-  { tag: tags.invalid, color: '#dc2626' },
+  { tag: tags.heading, fontWeight: 'bold', color: '#0550ae' },
+  { tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: '#0550ae' },
+  { tag: [tags.processingInstruction, tags.string, tags.inserted], color: '#116329' },
+  { tag: tags.invalid, color: '#cf222e' },
 ]);
 
 function resolveLanguageExtension(mode: 'json' | 'html' | 'code', codeLang: CodeLanguageId): Extension {
@@ -185,7 +202,7 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
             color: 'var(--text-primary)',
           },
           '.cm-activeLine': {
-            backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)',
+            backgroundColor: dark ? 'rgba(48, 54, 61, 0.35)' : 'rgba(15, 23, 42, 0.03)',
           },
           '&.cm-focused': {
             outline: 'none',
@@ -195,6 +212,16 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
           },
           '.cm-cursor': {
             borderLeftColor: 'var(--accent)',
+          },
+          '.cm-tooltip': {
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
+            color: 'var(--text-primary)',
+          },
+          '.cm-panels': {
+            backgroundColor: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
+            borderColor: 'var(--border-strong)',
           },
         },
         { dark }
@@ -222,7 +249,7 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
             indentWithTab,
           ]),
           langComp.of(resolveLanguageExtension(mode, codeLanguage)),
-          themeComp.of(isDark ? oneDark : syntaxHighlighting(lightHighlightStyle)),
+          themeComp.of(syntaxHighlighting(isDark ? githubDarkHighlightStyle : lightHighlightStyle)),
           styleComp.of(buildStyleTheme(fontFamily, fontSize, ligatures, isDark)),
           gutterComp.of(showLineNumbers ? lineNumbers() : []),
           wrapComp.of(wordWrap ? EditorView.lineWrapping : []),
@@ -267,11 +294,10 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
         view.destroy();
         viewRef.current = null;
       };
-      // Hanya mount sekali; perubahan props disinkronkan lewat compartment di bawah
+      // Mount once; prop changes synchronize via compartments below
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Sinkronkan dokumen dari luar (pindah catatan, format/minify, replace)
     useEffect(() => {
       const view = viewRef.current;
       if (!view) return;
@@ -297,7 +323,7 @@ export const CodeMirrorEditor = React.forwardRef<CodeMirrorHandle, CodeMirrorEdi
     useEffect(() => {
       viewRef.current?.dispatch({
         effects: [
-          themeComp.reconfigure(isDark ? oneDark : syntaxHighlighting(lightHighlightStyle)),
+          themeComp.reconfigure(syntaxHighlighting(isDark ? githubDarkHighlightStyle : lightHighlightStyle)),
           styleComp.reconfigure(buildStyleTheme(fontFamily, fontSize, ligatures, isDark)),
         ],
       });

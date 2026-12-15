@@ -704,6 +704,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
   const effectivePane: EditorPaneMode = supportsPreview ? paneMode : "edit";
   const scrollSyncSupported = Boolean(note && note.format !== "html");
+  const scrollSyncAvailable = effectivePane === "split" && scrollSyncSupported;
 
   const toggleScrollSync = () => {
     setScrollSync((prev) => {
@@ -1193,45 +1194,49 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
             );
           })()}
 
-          {effectivePane === "split" && (
-            <button
-              type="button"
-              disabled={!scrollSyncSupported}
-              onClick={() => {
-                if (scrollSyncSupported) toggleScrollSync();
-              }}
-              title={
-                !scrollSyncSupported
-                  ? t.editor.scrollSyncHtmlUnsupported
+          <button
+            type="button"
+            disabled={!scrollSyncAvailable}
+            aria-disabled={!scrollSyncAvailable}
+            onClick={() => {
+              if (scrollSyncAvailable) toggleScrollSync();
+            }}
+            title={
+              !scrollSyncSupported && effectivePane === "split"
+                ? t.editor.scrollSyncHtmlUnsupported
+                : !scrollSyncAvailable
+                  ? t.editor.scrollSyncSplitOnly
                   : scrollSync
                     ? t.editor.scrollSyncOn
                     : t.editor.scrollSyncOff
-              }
-              className={`h-7 px-2 rounded-lg border flex items-center gap-1 text-[11px] transition-colors ${
-                scrollSyncSupported ? "cursor-pointer" : "opacity-40 cursor-not-allowed"
-              }`}
-              style={{
-                backgroundColor:
-                  scrollSyncSupported && scrollSync
-                    ? "var(--accent-soft)"
-                    : "var(--bg-input)",
-                borderColor:
-                  scrollSyncSupported && scrollSync
-                    ? "var(--accent)"
-                    : "var(--border-subtle)",
-                color:
-                  scrollSyncSupported && scrollSync
-                    ? "var(--accent)"
-                    : "var(--text-secondary)",
-              }}
-            >
-              {scrollSyncSupported && scrollSync ? (
-                <Link2 size={13} />
-              ) : (
-                <Link2Off size={13} />
-              )}
-            </button>
-          )}
+            }
+            className={`h-7 px-2 rounded-lg border flex items-center gap-1 text-[11px] transition-colors ${
+              scrollSyncAvailable
+                ? "cursor-pointer"
+                : "opacity-40 cursor-not-allowed"
+            }`}
+            style={{
+              backgroundColor:
+                scrollSyncAvailable && scrollSync
+                  ? "var(--accent-soft)"
+                  : "var(--bg-input)",
+              borderColor:
+                scrollSyncAvailable && scrollSync
+                  ? "var(--accent)"
+                  : "var(--border-subtle)",
+              color: !scrollSyncAvailable
+                ? "var(--text-muted)"
+                : scrollSync
+                  ? "var(--accent)"
+                  : "var(--text-secondary)",
+            }}
+          >
+            {scrollSyncAvailable && scrollSync ? (
+              <Link2 size={13} />
+            ) : (
+              <Link2Off size={13} />
+            )}
+          </button>
 
           <button
             type="button"

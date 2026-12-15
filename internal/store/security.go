@@ -11,7 +11,7 @@ import (
 
 func (s *Store) LockNoteWithPassword(id, password string) (Note, error) {
 	if strings.TrimSpace(password) == "" {
-		return Note{}, errors.New("kata sandi tidak boleh kosong")
+		return Note{}, errors.New("password cannot be empty")
 	}
 
 	s.mu.Lock()
@@ -23,14 +23,14 @@ func (s *Store) LockNoteWithPassword(id, password string) (Note, error) {
 	).Scan(&title, &content, &encContent, &salt, &alreadyLocked)
 	if err != nil {
 		s.mu.Unlock()
-		return Note{}, errors.New("catatan tidak ditemukan")
+		return Note{}, errors.New("note not found")
 	}
 
 	if alreadyLocked == 1 {
 		curPass, ok := s.sessionPasswords[id]
 		if !ok {
 			s.mu.Unlock()
-			return Note{}, errors.New("catatan sudah terkunci")
+			return Note{}, errors.New("note is already locked")
 		}
 		plain, decErr := crypto.DecryptText(encContent, salt, curPass)
 		if decErr != nil {
@@ -72,7 +72,7 @@ func (s *Store) UnlockNoteInSession(id, password string) (Note, error) {
 	err := s.db.QueryRow(`SELECT encrypted_content, salt, is_locked FROM notes WHERE id = ?`, id).Scan(&encContent, &salt, &locked)
 	if err != nil {
 		s.mu.Unlock()
-		return Note{}, errors.New("catatan tidak ditemukan")
+		return Note{}, errors.New("note not found")
 	}
 	if locked == 0 {
 		s.mu.Unlock()
@@ -109,7 +109,7 @@ func (s *Store) RemoveNoteLock(id, password string) (Note, error) {
 	err := s.db.QueryRow(`SELECT encrypted_content, salt, is_locked FROM notes WHERE id = ?`, id).Scan(&encContent, &salt, &locked)
 	if err != nil {
 		s.mu.Unlock()
-		return Note{}, errors.New("catatan tidak ditemukan")
+		return Note{}, errors.New("note not found")
 	}
 	if locked == 0 {
 		s.mu.Unlock()
@@ -140,15 +140,24 @@ func (s *Store) RemoveNoteLock(id, password string) (Note, error) {
 
 // --- App PIN Lock ---
 
+// HasAppPIN reports whether an application lock PIN hash is configured in settings.
+func (s *Store) HasAppPIN() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var existingHash string
+	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, appPINHashKey).Scan(&existingHash)
+	return err == nil && strings.TrimSpace(existingHash) != ""
+}
+
 func (s *Store) SetAppPIN(currentPIN, newPIN string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	var existingHash string
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, appPINHashKey).Scan(&existingHash)
-	if err == nil && existingHash != "" {
+	if err == nil && strings.TrimSpace(existingHash) != "" {
 		if !crypto.VerifyPIN(currentPIN, existingHash) {
-			return errors.New("PIN saat ini salah")
+			return errors.New("current PIN is incorrect")
 		}
 	}
 
@@ -166,9 +175,9 @@ func (s *Store) DisableAppPIN(currentPIN string) error {
 
 	var existingHash string
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, appPINHashKey).Scan(&existingHash)
-	if err == nil && existingHash != "" {
+	if err == nil && strings.TrimSpace(existingHash) != "" {
 		if !crypto.VerifyPIN(currentPIN, existingHash) {
-			return errors.New("PIN saat ini salah")
+			return errors.New("current PIN is incorrect")
 		}
 	}
 	_, err = s.db.Exec(`DELETE FROM settings WHERE key = ?`, appPINHashKey)
@@ -180,7 +189,7 @@ func (s *Store) VerifyAppPIN(pin string) bool {
 	defer s.mu.RUnlock()
 	var existingHash string
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, appPINHashKey).Scan(&existingHash)
-	if err != nil || existingHash == "" {
+	if err != nil || strings.TrimSpace(existingHash) == "" {
 		return true
 	}
 	return crypto.VerifyPIN(pin, existingHash)

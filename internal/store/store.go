@@ -45,7 +45,7 @@ func Open(dataDir string) (*Store, error) {
 	dbPath := filepath.Join(dataDir, "menote.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
-		return nil, fmt.Errorf("gagal membuka database: %w", err)
+		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 	db.SetMaxOpenConns(1)
 
@@ -57,7 +57,7 @@ func Open(dataDir string) (*Store, error) {
 	} {
 		if _, err := db.Exec(pragma); err != nil {
 			_ = db.Close()
-			return nil, fmt.Errorf("gagal mengonfigurasi sqlite (%s): %w", pragma, err)
+			return nil, fmt.Errorf("failed to configure sqlite (%s): %w", pragma, err)
 		}
 	}
 
@@ -101,7 +101,7 @@ func (s *Store) migrate() error {
 CREATE TABLE IF NOT EXISTS folders (
 	id TEXT PRIMARY KEY,
 	name TEXT NOT NULL,
-	color TEXT NOT NULL DEFAULT '#dc2626',
+	color TEXT NOT NULL DEFAULT '#58a6ff',
 	icon TEXT NOT NULL DEFAULT 'folder',
 	sort_order INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL,
@@ -192,8 +192,8 @@ func (s *Store) seedIfNeeded() error {
 		id, name, color, icon string
 		order                 int
 	}{
-		{generalID, "Umum", "#dc2626", "bookmark", 1},
-		{workID, "Kerjaan & Kode", "#2563eb", "code", 2},
+		{generalID, "General", "#58a6ff", "bookmark", 1},
+		{workID, "Work & Code", "#3fb950", "code", 2},
 	}
 	for _, f := range folders {
 		if _, err := s.db.Exec(`
@@ -205,47 +205,47 @@ func (s *Store) seedIfNeeded() error {
 		}
 	}
 
-	welcomeContent := `# Selamat Datang di MeNote
+	welcomeContent := `# Welcome to MeNote
 
-Aplikasi catatan **portable & offline** dengan semua file notepad tersimpan rapi dalam satu tempat tanpa harus mencari satu per satu di drive laptop.
+A **portable & offline-first** note vault that keeps all your Markdown, JSON, HTML, code, and plain-text notes organized in one self-contained directory.
 
-## Fitur Utama yang Siap Dipakai
-- [x] **Sidebar Kiri Bisa Dilipat** — tekan tombol lipat atau ` + "`Ctrl+B`" + ` agar area baca & tulis lebih lega
-- [x] **Multi-Tab** — buka beberapa notepad sekaligus dan pindah cepat antar tab
-- [x] **Import Massal & Drag-and-Drop** — tarik langsung file ` + "`.txt`" + `, ` + "`.md`" + `, atau seluruh folder ke jendela MeNote
-- [x] **Folder Pantauan (Watch Folder)** — sinkronisasi otomatis file notepad dari folder pilihan di drive laptop
-- [x] **Keamanan AES-256-GCM** — kunci catatan penting dengan kata sandi terenkripsi
-- [ ] Coba klik checkbox ini langsung di mode Preview!
+## Key Features
+- [x] **Collapsible Sidebar** — press ` + "`Ctrl+B`" + ` for a distraction-free writing area
+- [x] **Multi-Tab Workspace** — open multiple notes side by side and switch quickly
+- [x] **Bulk Import & Drag-and-Drop** — drop ` + "`.txt`" + `, ` + "`.md`" + `, or entire folders straight into MeNote
+- [x] **Recursive Watched Folders** — automatically sync text files from local folders and subfolders
+- [x] **AES-256-GCM Security** — encrypt sensitive notes with a password and protect the vault with a backend-enforced App PIN
+- [ ] Try clicking this checkbox directly in Preview mode!
 
-## Pintasan Keyboard Cepat
-| Pintasan | Fungsi |
+## Keyboard Shortcuts
+| Shortcut | Action |
 | :--- | :--- |
-| ` + "`Ctrl + N`" + ` | Buat catatan baru |
-| ` + "`Ctrl + K`" + ` | Pencarian cepat semua catatan |
-| ` + "`Ctrl + B`" + ` | Lipat / tampilkan sidebar kiri |
-| ` + "`Ctrl + F`" + ` | Cari teks di dalam catatan |
-| ` + "`Ctrl + W`" + ` | Tutup tab aktif |
-| ` + "`F11`" + ` | Mode Fokus / Zen |
+| ` + "`Ctrl + N`" + ` | Create a new note |
+| ` + "`Ctrl + K`" + ` | Quick search & command palette |
+| ` + "`Ctrl + B`" + ` | Collapse / expand sidebar |
+| ` + "`Ctrl + F`" + ` | Find & replace inside active note |
+| ` + "`Ctrl + W`" + ` | Close active tab |
+| ` + "`F11`" + ` | Toggle Focus / Zen Mode |
 
-` + "```powershell\n# Contoh blok kode dengan tombol salin 1-klik\nWrite-Host \"MeNote Portable Vault Ready!\" -ForegroundColor Red\n```"
+` + "```powershell\n# Sample code block with 1-click copy\nWrite-Host \"MeNote Portable Vault Ready!\" -ForegroundColor Cyan\n```"
 
-	quickPlain := `Catatan Cepat (Mode Plain Text)
-================================
+	quickPlain := `Quick Note (Plain Text Mode)
+============================
 
-Gunakan mode Plain Text untuk catatan ringan, daftar akun non-sensitif, konfigurasi, atau log harian tanpa format tambahan.
+Use Plain Text mode for quick notes, scratchpads, config snippets, or daily logs without formatting overhead.
 
 Tips:
-1. Semua perubahan tersimpan otomatis (Auto-Save) ke folder MeNoteData di sebelah file MeNote.exe.
-2. Aktifkan mode "Baca Saja" (ikon gembok pensil) saat hanya ingin membaca atau menyalin teks agar tidak sengaja terubah.
-3. Gunakan "Kunci Catatan" untuk mengenkripsi catatan sensitif dengan kata sandi.`
+1. All changes auto-save to the portable ./data/ folder next to MeNote.exe.
+2. Enable "Read-Only" mode when reading or copying to avoid accidental edits.
+3. Use "Lock Note" to encrypt sensitive notes with AES-256-GCM.`
 
 	welcomeNoteID := uuid.NewString()
 	plainNoteID := uuid.NewString()
 
-	if err := s.insertSeedNote(welcomeNoteID, "Panduan Cepat MeNote", welcomeContent, generalID, []string{"panduan", "penting"}, "markdown", true, now); err != nil {
+	if err := s.insertSeedNote(welcomeNoteID, "MeNote Quick Guide", welcomeContent, generalID, []string{"guide", "welcome"}, "markdown", true, now); err != nil {
 		return err
 	}
-	if err := s.insertSeedNote(plainNoteID, "Catatan Plain Text Contoh", quickPlain, workID, []string{"contoh"}, "plain", false, now); err != nil {
+	if err := s.insertSeedNote(plainNoteID, "Sample Plain Text Note", quickPlain, workID, []string{"sample"}, "plain", false, now); err != nil {
 		return err
 	}
 

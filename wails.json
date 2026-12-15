@@ -7,14 +7,14 @@
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
   "author": {
-    "name": "AKZ Team",
-    "email": ""
+    "name": "Aozora Kenzu",
+    "email": "aozora@botsec.dev"
   },
   "info": {
     "companyName": "AKZ Team",
     "productName": "MeNote Portable",
-    "productVersion": "1.1.0",
-    "copyright": "Copyright © 2026 AKZ Team",
+    "productVersion": "1.2.0",
+    "copyright": "Copyright (c) 2026 Aozora Kenzu / AKZ Team",
     "comments": "Portable Offline Notepad Vault & Modern Note Manager"
   }
 }

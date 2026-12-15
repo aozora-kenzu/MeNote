@@ -52,7 +52,7 @@ func (s *Store) CreateSnapshot(noteID string) (NoteVersion, error) {
 		return NoteVersion{}, err
 	}
 	if note.IsLocked {
-		return NoteVersion{}, errors.New("snapshot manual dinonaktifkan untuk catatan terenkripsi demi keamanan")
+		return NoteVersion{}, errors.New("manual snapshots are disabled for encrypted notes for security")
 	}
 
 	s.mu.Lock()
@@ -110,7 +110,7 @@ func (s *Store) RestoreVersion(noteID, versionID string) (Note, error) {
 	).Scan(&title, &content, &format)
 	if err != nil {
 		s.mu.Unlock()
-		return Note{}, errors.New("riwayat versi tidak ditemukan")
+		return Note{}, errors.New("version snapshot not found")
 	}
 
 	var locked, readOnly int
@@ -120,11 +120,11 @@ func (s *Store) RestoreVersion(noteID, versionID string) (Note, error) {
 	}
 	if locked == 1 {
 		s.mu.Unlock()
-		return Note{}, errors.New("buka kunci dan hapus kunci terlebih dahulu")
+		return Note{}, errors.New("remove note encryption lock before restoring a version")
 	}
 	if readOnly == 1 {
 		s.mu.Unlock()
-		return Note{}, errors.New("nonaktifkan mode Baca Saja terlebih dahulu")
+		return Note{}, errors.New("disable Read-Only mode first")
 	}
 
 	now := nowISO()

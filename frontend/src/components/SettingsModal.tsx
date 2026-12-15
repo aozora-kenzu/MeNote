@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Download,
+  User,
 } from "lucide-react";
 import brandLogo from "../assets/brand.png";
 import {
@@ -176,7 +177,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onUpdateResult?.(res);
     } catch (err: any) {
       const errRes: UpdateCheckResult = {
-        currentVersion: appInfo?.version || "1.1.0",
+        currentVersion: appInfo?.version || "1.2.0",
         latestVersion: "",
         hasUpdate: false,
         releaseUrl: "https://github.com/aozora-kenzu/MeNote/releases",
@@ -185,6 +186,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         publishedAt: "",
         downloadUrl: "",
         assetName: "",
+        checksumUrl: "",
+        checksumAsset: "",
         canAutoUpdate: false,
         checkedAt: new Date().toISOString(),
         status: "error",
@@ -211,6 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       await ApplyUpdateAndRestart(
         updateResult.downloadUrl,
         updateResult.assetName || "",
+        updateResult.checksumUrl || "",
       );
     } catch (err: any) {
       setUpdateApplyErr(String(err || "Error"));
@@ -236,11 +240,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!open) return null;
 
   const accents = [
-    { id: "crimson", label: "AKZ Crimson", color: "#dc2626" },
-    { id: "blue", label: "Ocean Blue", color: "#2563eb" },
-    { id: "emerald", label: "Emerald", color: "#059669" },
-    { id: "violet", label: "Royal Violet", color: "#7c3aed" },
-    { id: "amber", label: "Warm Amber", color: "#d97706" },
+    { id: "blue", label: "GitHub Blue", color: "#58a6ff" },
+    { id: "green", label: "GitHub Green", color: "#3fb950" },
+    { id: "red", label: "GitHub Red", color: "#f85149" },
+    { id: "orange", label: "Amber Orange", color: "#d29922" },
+    { id: "purple", label: "GitHub Purple", color: "#bc8cff" },
+    { id: "yellow", label: "Gold Yellow", color: "#e3b341" },
   ];
 
   const navItems: { id: TabKey; label: string; icon: React.ReactNode }[] = [
@@ -274,13 +279,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="w-full max-w-3xl h-[560px] rounded-2xl border flex overflow-hidden"
+        className="w-full max-w-3xl h-[580px] rounded-2xl border flex overflow-hidden"
         style={{
           backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border-strong)",
@@ -291,7 +296,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div
           className="w-52 shrink-0 border-r p-3 flex flex-col justify-between"
           style={{
-            backgroundColor: "var(--bg-elevated)",
+            backgroundColor: "var(--bg-app)",
             borderColor: "var(--border-subtle)",
           }}
         >
@@ -322,7 +327,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {item.id === "about" && updateResult?.hasUpdate && (
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: "#10b981" }}
+                      style={{ backgroundColor: "#3fb950" }}
                     />
                   )}
                 </button>
@@ -333,7 +338,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className="px-2.5 py-2 text-[11px]"
             style={{ color: "var(--text-muted)" }}
           >
-            MeNote Portable v{appInfo?.version || "1.1.0"}
+            MeNote Portable v{appInfo?.version || "1.2.0"}
           </div>
         </div>
 
@@ -365,8 +370,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: "id", label: t.settings.langId },
                       { id: "en", label: t.settings.langEn },
+                      { id: "id", label: t.settings.langId },
                     ].map((opt) => {
                       const active = settings.language === opt.id;
                       return (
@@ -458,7 +463,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           className="flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer"
                           style={{
                             backgroundColor: active
-                              ? "var(--bg-elevated)"
+                              ? "var(--bg-hover)"
                               : "var(--bg-input)",
                             borderColor: active
                               ? a.color
@@ -630,7 +635,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                       >
                         {settings.editorFontFamily === "mono"
-                          ? "JetBrains Mono"
+                          ? "IoskeleyMono"
                           : settings.editorFontFamily}
                       </span>
                       <span
@@ -672,7 +677,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <section
                   className="p-3.5 rounded-xl border space-y-3"
                   style={{
-                    backgroundColor: "var(--bg-elevated)",
+                    backgroundColor: "var(--bg-app)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
@@ -820,7 +825,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               type="button"
                               onClick={() => onRemoveWatchedFolder(wf.id)}
                               title={t.settings.removeWatchTitle}
-                              className="p-2 rounded-lg border text-red-500 cursor-pointer hover:bg-red-500/10"
+                              className="p-2 rounded-lg border text-[#f85149] cursor-pointer hover:bg-[#f85149]/10"
                               style={{ borderColor: "var(--border-subtle)" }}
                             >
                               <Trash2 size={13} />
@@ -839,7 +844,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <section
                   className="p-4 rounded-xl border space-y-3"
                   style={{
-                    backgroundColor: "var(--bg-elevated)",
+                    backgroundColor: "var(--bg-app)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
@@ -857,7 +862,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <strong
                           style={{
                             color: settings.appLockEnabled
-                              ? "#10b981"
+                              ? "#3fb950"
                               : "var(--text-muted)",
                           }}
                         >
@@ -900,8 +905,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   </div>
 
-                  {pinErr && <div className="text-red-500">{pinErr}</div>}
-                  {pinMsg && <div className="text-emerald-500">{pinMsg}</div>}
+                  {pinErr && <div className="text-[#f85149]">{pinErr}</div>}
+                  {pinMsg && <div className="text-[#3fb950]">{pinMsg}</div>}
 
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -945,7 +950,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setPinErr(String(err || t.settings.pinWrongErr));
                           }
                         }}
-                        className="px-3.5 py-2 rounded-xl border font-medium text-red-500 cursor-pointer hover:bg-red-500/10"
+                        className="px-3.5 py-2 rounded-xl border font-medium text-[#f85149] cursor-pointer hover:bg-[#f85149]/10"
                         style={{ borderColor: "var(--border-strong)" }}
                       >
                         {t.settings.disablePinBtn}
@@ -957,7 +962,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <section
                   className="p-4 rounded-xl border flex items-center justify-between gap-4"
                   style={{
-                    backgroundColor: "var(--bg-elevated)",
+                    backgroundColor: "var(--bg-app)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
@@ -986,7 +991,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <section
                   className="p-4 rounded-xl border space-y-2.5"
                   style={{
-                    backgroundColor: "var(--bg-elevated)",
+                    backgroundColor: "var(--bg-app)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
@@ -1150,14 +1155,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {tab === "about" && (() => {
               const info: AppInfo = appInfo || {
                 name: "MeNote",
-                version: "1.1.0",
-                developer: "AKZ Team",
+                version: "1.2.0",
+                developer: "Aozora Kenzu",
+                organization: "AKZ Team",
                 email: "aozora@botsec.dev",
                 website: "https://botsec.dev",
                 telegram: "https://t.me/AozoraKZ",
                 githubRepo: "https://github.com/aozora-kenzu/MeNote",
-                license: "MIT License (Copyright © 2026 AKZ Team)",
-                builtWith: "Go + Wails v2 + React + TypeScript",
+                license: "MIT License (Copyright © 2026 Aozora Kenzu / AKZ Team)",
+                builtWith: "Go 1.26 + Wails v2 + React 19 + TypeScript",
                 appFolder: "",
                 dataFolder: storageInfo?.dataDir || "",
               };
@@ -1174,6 +1180,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   monoAccent: true,
                 },
                 { label: t.settings.metaDeveloper, value: info.developer },
+                {
+                  label: t.settings.metaOrganization,
+                  value: info.organization || "AKZ Team",
+                },
                 {
                   label: t.settings.metaEmail,
                   value: info.email,
@@ -1215,8 +1225,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="flex items-center gap-3.5">
                     <img
                       src={brandLogo}
-                      alt="MeNote AKZ Team"
-                      className="w-12 h-12 object-contain shrink-0"
+                      alt="MeNote"
+                      className="w-12 h-12 object-contain shrink-0 rounded-xl"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -1226,9 +1236,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <span
                           className="px-2 py-0.5 rounded-md border font-mono text-[11px] font-semibold"
                           style={{
-                            color: "#34d399",
-                            backgroundColor: "rgba(16, 185, 129, 0.12)",
-                            borderColor: "rgba(16, 185, 129, 0.3)",
+                            color: "#3fb950",
+                            backgroundColor: "rgba(63, 185, 80, 0.12)",
+                            borderColor: "rgba(63, 185, 80, 0.35)",
                           }}
                         >
                           v{info.version}
@@ -1247,10 +1257,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div
                     className="p-3.5 rounded-xl border space-y-2.5"
                     style={{
-                      backgroundColor: "var(--bg-elevated)",
+                      backgroundColor: "var(--bg-app)",
                       borderColor: updateResult?.hasUpdate
-                        ? "rgba(16, 185, 129, 0.45)"
-                        : "var(--border-subtle)",
+                        ? "rgba(63, 185, 80, 0.45)"
+                        : "var(--border-strong)",
                     }}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -1287,6 +1297,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                     </div>
 
+                    <div
+                      className="pt-2 border-t"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    >
+                      <ToggleRow
+                        label={t.settings.autoCheckUpdatesLabel}
+                        checked={settings.autoCheckUpdates !== false}
+                        onChange={(v) =>
+                          onUpdateSettings({ autoCheckUpdates: v })
+                        }
+                      />
+                    </div>
+
                     {updateResult && (
                       <div
                         className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-[11px]"
@@ -1297,7 +1320,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div
                                 className="flex items-center gap-1.5 font-medium"
-                                style={{ color: "#34d399" }}
+                                style={{ color: "#3fb950" }}
                               >
                                 <CheckCircle2 size={14} />
                                 <span>
@@ -1331,7 +1354,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     onClick={() => void handleApplyUpdate()}
                                     disabled={applyingUpdate}
                                     className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-white font-semibold cursor-pointer hover:opacity-90 disabled:opacity-60"
-                                    style={{ backgroundColor: "#059669" }}
+                                    style={{ backgroundColor: "#2ea043" }}
                                   >
                                     <Download
                                       size={12}
@@ -1353,7 +1376,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       )
                                     }
                                     className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-white font-semibold cursor-pointer hover:opacity-90"
-                                    style={{ backgroundColor: "#059669" }}
+                                    style={{ backgroundColor: "#2ea043" }}
                                   >
                                     <Download size={12} />
                                     <span>{t.settings.updateDownloadBtn}</span>
@@ -1369,11 +1392,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   style={{ color: "var(--text-secondary)" }}
                                 >
                                   <span>
-                                    {updateProgress.phase === "extracting"
-                                      ? t.settings.updateExtracting
-                                      : updateProgress.phase === "restarting"
-                                        ? t.settings.updateRestarting
-                                        : t.settings.updateDownloading}
+                                    {updateProgress.phase === "verifying"
+                                      ? t.settings.updateVerifying
+                                      : updateProgress.phase === "extracting"
+                                        ? t.settings.updateExtracting
+                                        : updateProgress.phase === "restarting"
+                                          ? t.settings.updateRestarting
+                                          : t.settings.updateDownloading}
                                   </span>
                                   {updateProgress.total > 0 && (
                                     <span className="font-mono">
@@ -1398,7 +1423,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                           ? updateProgress.percent
                                           : 35
                                       }%`,
-                                      backgroundColor: "#10b981",
+                                      backgroundColor: "#3fb950",
                                     }}
                                   />
                                 </div>
@@ -1408,7 +1433,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             {updateApplyErr && (
                               <div
                                 className="flex items-center gap-1.5"
-                                style={{ color: "#f87171" }}
+                                style={{ color: "#f85149" }}
                               >
                                 <AlertCircle size={14} />
                                 <span>
@@ -1421,7 +1446,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {updateResult.status === "up_to_date" && (
                           <div
                             className="flex items-center gap-1.5"
-                            style={{ color: "#34d399" }}
+                            style={{ color: "#3fb950" }}
                           >
                             <CheckCircle2 size={14} />
                             <span>
@@ -1439,7 +1464,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               onClick={() =>
                                 void OpenExternalURL(updateResult.releaseUrl)
                               }
-                              className="underline cursor-pointer"
+                              className="no-underline cursor-pointer hover:opacity-80"
                               style={{ color: "var(--accent)" }}
                             >
                               {t.settings.updateViewReleaseBtn}
@@ -1449,7 +1474,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {updateResult.status === "error" && (
                           <div
                             className="flex items-center gap-1.5"
-                            style={{ color: "#f87171" }}
+                            style={{ color: "#f85149" }}
                           >
                             <AlertCircle size={14} />
                             <span>
@@ -1475,12 +1500,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {t.settings.aboutDesc}
                   </div>
 
-                  {/* Metadata Table */}
+                  {/* Metadata Table (no underlines per AGENTS.md) */}
                   <div
                     className="p-3.5 rounded-xl border space-y-2"
                     style={{
-                      backgroundColor: "var(--bg-elevated)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-app)",
+                      borderColor: "var(--border-strong)",
                     }}
                   >
                     {metaRows.map((row) => (
@@ -1495,8 +1520,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <button
                             type="button"
                             onClick={() => void OpenExternalURL(row.href!)}
-                            className="text-left font-mono text-[11px] underline underline-offset-2 truncate cursor-pointer hover:opacity-80"
-                            style={{ color: "#38bdf8" }}
+                            className="text-left font-mono text-[11px] no-underline truncate cursor-pointer hover:opacity-80"
+                            style={{ color: "#58a6ff" }}
                             title={row.value}
                           >
                             {row.value}
@@ -1505,8 +1530,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <button
                             type="button"
                             onClick={() => void OpenFolder(row.folderPath!)}
-                            className="text-left font-mono text-[11px] underline underline-offset-2 truncate cursor-pointer hover:opacity-80"
-                            style={{ color: "#38bdf8" }}
+                            className="text-left font-mono text-[11px] no-underline truncate cursor-pointer hover:opacity-80"
+                            style={{ color: "#58a6ff" }}
                             title={row.value}
                           >
                             {row.value}
@@ -1520,7 +1545,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             }
                             style={{
                               color: row.monoAccent
-                                ? "#34d399"
+                                ? "#3fb950"
                                 : "var(--text-primary)",
                             }}
                           >
@@ -1531,8 +1556,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ))}
                   </div>
 
-                  {/* External Action Buttons */}
+                  {/* Bottom Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void OpenExternalURL("https://github.com/aozora-kenzu")
+                      }
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+                      style={{
+                        backgroundColor: "var(--bg-input)",
+                        borderColor: "var(--border-strong)",
+                      }}
+                    >
+                      <User size={13} />
+                      <span>{t.settings.githubProfileBtn}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => void OpenExternalURL(info.githubRepo)}

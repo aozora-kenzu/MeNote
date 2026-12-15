@@ -42,6 +42,15 @@ var skippedFileNames = map[string]bool{
 	"thumbs.db": true, "desktop.ini": true, ".ds_store": true,
 }
 
+// ShouldSkipWatchDir returns true for hidden/system/build directories skipped by recursive import & watcher.
+func ShouldSkipWatchDir(dirName string) bool {
+	lower := strings.ToLower(strings.TrimSpace(dirName))
+	if lower == "" {
+		return false
+	}
+	return skippedDirNames[lower] || strings.HasPrefix(lower, ".")
+}
+
 func isTextExtension(path string, allowed []string) bool {
 	base := strings.ToLower(filepath.Base(path))
 	if skippedFileNames[base] {
@@ -57,7 +66,6 @@ func isTextExtension(path string, allowed []string) bool {
 		return false
 	}
 	if ext == "" {
-		// Allow extensionless files; readCleanTextFile validates UTF-8 and rejects binaries
 		return !strings.HasPrefix(base, ".")
 	}
 	return supportedTextExtensions[ext]
@@ -69,24 +77,22 @@ func readCleanTextFile(path string) (string, error) {
 		return "", err
 	}
 	if info.Size() > maxImportFileBytes {
-		return "", fmt.Errorf("ukuran file melebihi batas 5MB (%s)", filepath.Base(path))
+		return "", fmt.Errorf("file size exceeds 5MB limit (%s)", filepath.Base(path))
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	// Strip UTF-8 BOM if present (common in Windows Notepad)
 	raw = bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})
-	// Check first 4KB for NUL bytes to avoid binary files
 	probeLen := len(raw)
 	if probeLen > 4096 {
 		probeLen = 4096
 	}
 	if bytes.IndexByte(raw[:probeLen], 0) >= 0 {
-		return "", fmt.Errorf("file biner tidak didukung (%s)", filepath.Base(path))
+		return "", fmt.Errorf("binary file is not supported (%s)", filepath.Base(path))
 	}
 	if !utf8.Valid(raw) {
-		return "", fmt.Errorf("encoding bukan UTF-8 yang valid (%s)", filepath.Base(path))
+		return "", fmt.Errorf("file is not valid UTF-8 (%s)", filepath.Base(path))
 	}
 	content := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	return content, nil
@@ -134,7 +140,7 @@ func (s *Store) ensureFolderByName(name string) (string, error) {
 	if err == nil && id != "" {
 		return id, nil
 	}
-	f, err := s.CreateFolder(name, "#2563eb", "folder")
+	f, err := s.CreateFolder(name, "#58a6ff", "folder")
 	if err != nil {
 		return "", err
 	}
@@ -194,7 +200,7 @@ func (s *Store) ImportPaths(paths []string, targetFolderID string, recursive boo
 					if !recursive {
 						return filepath.SkipDir
 					}
-					if skippedDirNames[strings.ToLower(d.Name())] || strings.HasPrefix(d.Name(), ".") {
+					if ShouldSkipWatchDir(d.Name()) {
 						return filepath.SkipDir
 					}
 				}
@@ -338,7 +344,7 @@ func (s *Store) AddWatchedFolder(dirPath string, recursive bool, autoWriteBack b
 	}
 	info, err := os.Stat(absPath)
 	if err != nil || !info.IsDir() {
-		return WatchedFolder{}, ImportResult{}, errors.New("folder drive tidak valid atau tidak ditemukan")
+		return WatchedFolder{}, ImportResult{}, errors.New("drive folder is invalid or not found")
 	}
 
 	if len(extensions) == 0 {
@@ -370,7 +376,7 @@ func (s *Store) AddWatchedFolder(dirPath string, recursive bool, autoWriteBack b
 	_ = s.db.QueryRow(`SELECT id FROM watched_folders WHERE LOWER(path) = LOWER(?)`, absPath).Scan(&existingID)
 	if existingID != "" {
 		s.mu.Unlock()
-		return WatchedFolder{}, ImportResult{}, errors.New("folder tersebut sudah terdaftar sebagai Folder Pantauan")
+		return WatchedFolder{}, ImportResult{}, errors.New("folder is already registered as a Watched Folder")
 	}
 
 	id := uuid.NewString()
@@ -436,7 +442,7 @@ func (s *Store) SyncWatchedFolder(id string) (ImportResult, error) {
 	s.mu.RUnlock()
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ImportResult{}, errors.New("folder pantauan tidak ditemukan")
+			return ImportResult{}, errors.New("watched folder not found")
 		}
 		return ImportResult{}, err
 	}
@@ -449,10 +455,9 @@ func (s *Store) SyncWatchedFolder(id string) (ImportResult, error) {
 		Errors:      []string{},
 	}
 	if _, statErr := os.Stat(wf.Path); statErr != nil {
-		return res, fmt.Errorf("folder tidak dapat diakses: %w", statErr)
+		return res, fmt.Errorf("folder is not accessible: %w", statErr)
 	}
 
-	// Ensure target folder still exists
 	if wf.FolderID != "" {
 		s.mu.RLock()
 		var exists int
@@ -477,7 +482,7 @@ func (s *Store) SyncWatchedFolder(id string) (ImportResult, error) {
 				if !wf.Recursive {
 					return filepath.SkipDir
 				}
-				if skippedDirNames[strings.ToLower(d.Name())] || strings.HasPrefix(d.Name(), ".") {
+				if ShouldSkipWatchDir(d.Name()) {
 					return filepath.SkipDir
 				}
 			}
@@ -543,7 +548,7 @@ func SanitizeFileName(name string) string {
 	)
 	cleaned := strings.TrimSpace(replacer.Replace(name))
 	if cleaned == "" {
-		return "catatan"
+		return "note"
 	}
 	return cleaned
 }
@@ -554,28 +559,27 @@ func (s *Store) ExportNoteToFile(noteID, targetPath, mode string) error {
 		return err
 	}
 	if note.IsLocked && !note.IsSessionUnlocked {
-		return errors.New("buka kunci catatan terlebih dahulu sebelum mengekspor")
+		return errors.New("unlock the note before exporting")
 	}
 	if mode == "html" {
-		// Jika catatan memang berformat HTML, tulis dokumen HTML secara langsung
 		if note.Format == "html" {
 			return os.WriteFile(targetPath, []byte(note.Content), 0o644)
 		}
 		doc := fmt.Sprintf(`<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>%s</title>
 <style>
-  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.65; color: #1e293b; }
-  h1 { border-bottom: 2px solid #dc2626; padding-bottom: 8px; }
-  pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 14px; }
-  .meta { color: #64748b; font-size: 12px; margin-bottom: 20px; }
+  body { font-family: "Ioskeley Mono", Consolas, monospace; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.65; background: #0d1117; color: #e6edf3; }
+  h1 { border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+  pre { background: #161b22; border: 1px solid #30363d; padding: 16px; border-radius: 8px; white-space: pre-wrap; font-family: "Ioskeley Mono", Consolas, monospace; font-size: 14px; }
+  .meta { color: #8b949e; font-size: 12px; margin-bottom: 20px; }
 </style>
 </head>
 <body>
   <h1>%s</h1>
-  <div class="meta">Diekspor dari MeNote • Diperbarui: %s</div>
+  <div class="meta">Exported from MeNote &middot; Updated: %s</div>
   <pre>%s</pre>
 </body>
 </html>`, html.EscapeString(note.Title), html.EscapeString(note.Title), html.EscapeString(note.UpdatedAt), html.EscapeString(note.Content))
@@ -615,7 +619,7 @@ func (s *Store) ExportAllZip(zipPath string) (int, error) {
 		if nErr != nil {
 			continue
 		}
-		dir := "Tanpa_Folder"
+		dir := "Uncategorized"
 		if name, ok := folderMap[note.FolderID]; ok && name != "" {
 			dir = name
 		}
@@ -647,7 +651,7 @@ func (s *Store) ExportAllZip(zipPath string) (int, error) {
 
 		body := note.Content
 		if note.IsLocked && !note.IsSessionUnlocked {
-			body = "[MeNote] Catatan ini terenkripsi AES-256-GCM dan sedang terkunci saat proses ekspor."
+			body = "[MeNote] This note is encrypted with AES-256-GCM and was locked during export."
 			relKey = strings.TrimSuffix(relKey, ext) + ".locked.txt"
 		}
 		w, wErr := zw.Create(relKey)

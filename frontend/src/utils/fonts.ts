@@ -7,45 +7,51 @@ export interface BundledFontOption {
   supportsLigatures: boolean;
 }
 
-const DEFAULT_MONO_STACK = "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace";
+const DEFAULT_MONO_STACK = "'IoskeleyMono', 'Ioskeley Mono', 'JetBrains Mono', Consolas, monospace";
 const SANS_STACK = "'Segoe UI', 'Inter', system-ui, sans-serif";
 const SERIF_STACK = "Georgia, Cambria, 'Times New Roman', serif";
 
 export const BUNDLED_DEV_FONTS: BundledFontOption[] = [
   {
+    id: 'IoskeleyMono',
+    label: 'IoskeleyMono (Default Ligatures)',
+    cssFamily: DEFAULT_MONO_STACK,
+    supportsLigatures: true,
+  },
+  {
     id: 'JetBrains Mono',
     label: 'JetBrains Mono (Ligatures)',
-    cssFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+    cssFamily: "'JetBrains Mono', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: true,
   },
   {
     id: 'Fira Code',
     label: 'Fira Code (Ligatures)',
-    cssFamily: "'Fira Code', 'JetBrains Mono', Consolas, monospace",
+    cssFamily: "'Fira Code', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: true,
   },
   {
     id: 'Iosevka',
     label: 'Iosevka (Ligatures)',
-    cssFamily: "'Iosevka', 'JetBrains Mono', Consolas, monospace",
+    cssFamily: "'Iosevka', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: true,
   },
   {
     id: 'IBM Plex Mono',
     label: 'IBM Plex Mono',
-    cssFamily: "'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace",
+    cssFamily: "'IBM Plex Mono', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: false,
   },
   {
     id: 'Source Code Pro',
     label: 'Source Code Pro',
-    cssFamily: "'Source Code Pro', 'JetBrains Mono', Consolas, monospace",
+    cssFamily: "'Source Code Pro', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: false,
   },
   {
     id: 'Inconsolata',
     label: 'Inconsolata',
-    cssFamily: "'Inconsolata', 'JetBrains Mono', Consolas, monospace",
+    cssFamily: "'Inconsolata', 'IoskeleyMono', Consolas, monospace",
     supportsLigatures: false,
   },
 ];
@@ -64,20 +70,19 @@ function buildCustomFontStack(rawName: string): string {
     return DEFAULT_MONO_STACK;
   }
   const lower = trimmed.toLowerCase();
-  // Normalize IoskeleyMono <-> Ioskeley Mono alias since Windows registers "Ioskeley Mono".
   if (lower === 'ioskeleymono' || lower === 'ioskeley mono') {
-    return "'Ioskeley Mono', 'IoskeleyMono', 'JetBrains Mono', Consolas, monospace";
+    return DEFAULT_MONO_STACK;
   }
   const safe = escapeCssFontName(trimmed);
-  return `'${safe}', 'JetBrains Mono', Consolas, monospace`;
+  return `'${safe}', 'IoskeleyMono', Consolas, monospace`;
 }
 
 /**
  * Resolves the CSS font-family stack for the editor textarea & line-number gutter.
  */
 export function resolveEditorFontFamily(editorFontFamily?: string): string {
-  const key = (editorFontFamily || 'mono').trim();
-  if (key === 'mono') {
+  const key = (editorFontFamily || 'IoskeleyMono').trim();
+  if (key === 'mono' || key.toLowerCase() === 'ioskeleymono' || key.toLowerCase() === 'ioskeley mono') {
     return DEFAULT_MONO_STACK;
   }
   if (key === 'sans') {
@@ -98,7 +103,7 @@ export function resolveEditorFontFamily(editorFontFamily?: string): string {
  * Keeps code blocks monospace even when the user writes prose in Sans or Serif.
  */
 export function resolveCodeFontFamily(editorFontFamily?: string): string {
-  const key = (editorFontFamily || 'mono').trim();
+  const key = (editorFontFamily || 'IoskeleyMono').trim();
   if (!key || key === 'mono' || key === 'sans' || key === 'serif') {
     return DEFAULT_MONO_STACK;
   }
@@ -117,5 +122,7 @@ export function resolveLigatureStyle(enabled?: boolean): React.CSSProperties {
 }
 
 export function isBundledFontName(name: string): boolean {
-  return BUNDLED_MAP.has(name.trim().toLowerCase());
+  const lower = name.trim().toLowerCase();
+  if (lower === 'ioskeley mono') return true;
+  return BUNDLED_MAP.has(lower);
 }

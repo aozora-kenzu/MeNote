@@ -60,12 +60,23 @@ export interface WatchedFolder {
 
 export interface AppSettings {
   theme: "dark" | "light" | "system" | string;
-  accent: "crimson" | "blue" | "emerald" | "violet" | "amber" | string;
-  language: "id" | "en" | string;
+  accent:
+    | "blue"
+    | "green"
+    | "red"
+    | "orange"
+    | "purple"
+    | "yellow"
+    | "crimson"
+    | "emerald"
+    | "violet"
+    | "amber"
+    | string;
+  language: "en" | "id" | string;
   sidebarCollapsed: boolean;
   sidebarWidth: number;
   defaultFormat: NoteFormat | string;
-  editorFontFamily: "mono" | "sans" | "serif" | string;
+  editorFontFamily: "IoskeleyMono" | "mono" | "sans" | "serif" | string;
   editorFontSize: number;
   fontLigatures: boolean;
   lineNumbers: boolean;
@@ -77,6 +88,7 @@ export interface AppSettings {
   lastBackupDir: string;
   backupDirs: string[];
   appLockEnabled: boolean;
+  autoCheckUpdates: boolean;
   sortBy:
     "updated_desc" | "updated_asc" | "title_asc" | "created_desc" | string;
 }
@@ -149,6 +161,7 @@ export interface AppInfo {
   name: string;
   version: string;
   developer: string;
+  organization: string;
   email: string;
   website: string;
   telegram: string;
@@ -169,6 +182,8 @@ export interface UpdateCheckResult {
   publishedAt: string;
   downloadUrl: string;
   assetName: string;
+  checksumUrl?: string;
+  checksumAsset?: string;
   canAutoUpdate: boolean;
   checkedAt: string;
   status: "up_to_date" | "update_available" | "no_release" | "error" | string;
@@ -176,7 +191,12 @@ export interface UpdateCheckResult {
 }
 
 export interface UpdateProgress {
-  phase: "downloading" | "extracting" | "restarting" | string;
+  phase:
+    | "downloading"
+    | "verifying"
+    | "extracting"
+    | "restarting"
+    | string;
   downloaded: number;
   total: number;
   percent: number;

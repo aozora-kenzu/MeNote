@@ -26,7 +26,7 @@ func (s *Store) vacuumSnapshotToFile(targetPath string) error {
 
 	escaped := strings.ReplaceAll(tmpPath, "'", "''")
 	if _, err := s.db.Exec(fmt.Sprintf("VACUUM INTO '%s'", escaped)); err != nil {
-		return fmt.Errorf("gagal membuat snapshot database: %w", err)
+		return fmt.Errorf("failed to create database snapshot: %w", err)
 	}
 
 	return copyFile(tmpPath, targetPath)
@@ -68,7 +68,7 @@ func (s *Store) BackupNow() (BackupInfo, error) {
 
 func (s *Store) BackupToDir(targetDir string, includeDB bool, includeZip bool) (BackupResult, error) {
 	if !includeDB && !includeZip {
-		return BackupResult{}, errors.New("pilih minimal satu format backup (.db atau .zip)")
+		return BackupResult{}, errors.New("select at least one backup format (.db or .zip)")
 	}
 
 	dir := strings.TrimSpace(targetDir)
@@ -80,7 +80,7 @@ func (s *Store) BackupToDir(targetDir string, includeDB bool, includeZip bool) (
 		dir = absDir
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return BackupResult{}, fmt.Errorf("folder backup tidak dapat diakses: %w", err)
+		return BackupResult{}, fmt.Errorf("backup directory is not accessible: %w", err)
 	}
 
 	stamp := time.Now().Format("20060102-150405")
@@ -117,7 +117,7 @@ func (s *Store) BackupToDir(targetDir string, includeDB bool, includeZip bool) (
 			zipTarget = filepath.Join(dir, zipName)
 		}
 		if _, err := s.ExportAllZip(zipTarget); err != nil {
-			return BackupResult{}, fmt.Errorf("gagal membuat arsip ZIP: %w", err)
+			return BackupResult{}, fmt.Errorf("failed to create ZIP archive: %w", err)
 		}
 		res.ZipPath = zipTarget
 		if fi, statErr := os.Stat(zipTarget); statErr == nil {
@@ -125,7 +125,7 @@ func (s *Store) BackupToDir(targetDir string, includeDB bool, includeZip bool) (
 		}
 	}
 
-	// Remember target folder in settings for 1-click switching
+	// Simpan folder backup terakhir untuk akses cepat
 	cfg, cfgErr := s.GetSettings()
 	if cfgErr == nil {
 		cfg.LastBackupDir = dir
@@ -201,13 +201,12 @@ func (s *Store) ListBackupsInDir(dir string) ([]BackupInfo, error) {
 func validateBackupDatabase(path string) error {
 	fi, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("file backup tidak ditemukan: %w", err)
+		return fmt.Errorf("backup file not found: %w", err)
 	}
 	if fi.IsDir() || fi.Size() == 0 {
-		return errors.New("file backup tidak valid")
+		return errors.New("invalid backup file")
 	}
 
-	// Copy to local temp before opening with SQLite in case source is on DriveFS/cloud drive
 	tmpFile, err := os.CreateTemp("", "menote-check-*.db")
 	if err != nil {
 		return err
@@ -217,18 +216,18 @@ func validateBackupDatabase(path string) error {
 	defer os.Remove(tmpPath)
 
 	if err := copyFile(path, tmpPath); err != nil {
-		return fmt.Errorf("gagal membaca file backup: %w", err)
+		return fmt.Errorf("failed to read backup file: %w", err)
 	}
 
 	probeDB, err := sql.Open("sqlite", tmpPath)
 	if err != nil {
-		return fmt.Errorf("file bukan database SQLite yang valid: %w", err)
+		return fmt.Errorf("file is not a valid SQLite database: %w", err)
 	}
 	defer probeDB.Close()
 
 	var integrity string
 	if err := probeDB.QueryRow(`PRAGMA integrity_check;`).Scan(&integrity); err != nil || strings.ToLower(integrity) != "ok" {
-		return errors.New("integritas file backup rusak atau bukan database MeNote")
+		return errors.New("backup database integrity check failed")
 	}
 
 	var tableCount int
@@ -236,7 +235,7 @@ func validateBackupDatabase(path string) error {
 		SELECT COUNT(*) FROM sqlite_master
 		WHERE type = 'table' AND name IN ('notes', 'folders', 'settings')`,
 	).Scan(&tableCount); err != nil || tableCount < 3 {
-		return errors.New("file ini bukan backup vault MeNote yang valid")
+		return errors.New("file is not a valid MeNote vault backup")
 	}
 	return nil
 }
@@ -244,7 +243,7 @@ func validateBackupDatabase(path string) error {
 func (s *Store) RestoreFromBackup(backupFilePath string) (RestoreResult, error) {
 	backupFilePath = strings.TrimSpace(backupFilePath)
 	if backupFilePath == "" {
-		return RestoreResult{}, errors.New("path file backup tidak boleh kosong")
+		return RestoreResult{}, errors.New("backup file path cannot be empty")
 	}
 	if err := validateBackupDatabase(backupFilePath); err != nil {
 		return RestoreResult{}, err
@@ -253,19 +252,16 @@ func (s *Store) RestoreFromBackup(backupFilePath string) (RestoreResult, error) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// Create safety snapshot before overwriting active DB
 	safetyName := fmt.Sprintf("menote-pre-restore-%s.db", time.Now().Format("20060102-150405"))
 	safetyPath := filepath.Join(s.backupsDir, safetyName)
 	_ = s.vacuumSnapshotToFile(safetyPath)
 
-	// Stage backup into local temp file next to dbPath first
 	stagedPath := s.dbPath + ".restoring"
 	if err := copyFile(backupFilePath, stagedPath); err != nil {
 		_ = os.Remove(stagedPath)
-		return RestoreResult{}, fmt.Errorf("gagal menyiapkan file restore: %w", err)
+		return RestoreResult{}, fmt.Errorf("failed to stage restore file: %w", err)
 	}
 
-	// Clear active session keys and close DB handle cleanly
 	for k := range s.sessionPasswords {
 		delete(s.sessionPasswords, k)
 	}
@@ -277,17 +273,16 @@ func (s *Store) RestoreFromBackup(backupFilePath string) (RestoreResult, error) 
 	_ = os.Remove(s.dbPath + "-shm")
 
 	if err := os.Rename(stagedPath, s.dbPath); err != nil {
-		// Fallback copy if rename fails
 		if copyErr := copyFile(stagedPath, s.dbPath); copyErr != nil {
 			_ = os.Remove(stagedPath)
-			return RestoreResult{}, fmt.Errorf("gagal mengganti database aktif: %w", copyErr)
+			return RestoreResult{}, fmt.Errorf("failed to replace active database: %w", copyErr)
 		}
 		_ = os.Remove(stagedPath)
 	}
 
 	newDB, err := sql.Open("sqlite", s.dbPath)
 	if err != nil {
-		return RestoreResult{}, fmt.Errorf("gagal membuka database hasil restore: %w", err)
+		return RestoreResult{}, fmt.Errorf("failed to open restored database: %w", err)
 	}
 	newDB.SetMaxOpenConns(1)
 	for _, pragma := range []string{

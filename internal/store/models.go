@@ -77,6 +77,7 @@ type AppSettings struct {
 	LastBackupDir    string   `json:"lastBackupDir"`
 	BackupDirs       []string `json:"backupDirs"`
 	AppLockEnabled   bool     `json:"appLockEnabled"`
+	AutoCheckUpdates bool     `json:"autoCheckUpdates"`
 	SortBy           string   `json:"sortBy"`
 }
 

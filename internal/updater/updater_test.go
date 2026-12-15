@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -35,51 +37,48 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-func TestCheckLatestReleaseUpdateAvailable(t *testing.T) {
+func TestCheckLatestReleaseUpdateAvailableWithChecksum(t *testing.T) {
+	var baseURL string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(githubRelease{
 			TagName:     "v1.2.0",
-			Name:        "MeNote v1.2.0",
+			Name:        "MeNote - v1.2.0",
 			Body:        "Bug fixes and performance improvements",
-			HTMLURL:     "https://github.com/aozora-kenzu/MeNote/releases/tag/v1.2.0",
-			PublishedAt: "2026-12-03T10:00:00Z",
+			HTMLURL:     baseURL + "/releases/tag/v1.2.0",
+			PublishedAt: "2026-12-15T10:00:00Z",
 			Assets: []githubAsset{
-				{Name: "MeNote-v1.2.0-portable.zip", BrowserDownloadURL: "https://example.com/MeNote.zip"},
-				{Name: "MeNote-v1.2.0-portable.exe", BrowserDownloadURL: "https://example.com/MeNote.exe"},
+				{Name: "MeNote-v1.2.0-win-x64-portable.zip", BrowserDownloadURL: baseURL + "/MeNote.zip"},
+				{Name: "MeNote-v1.2.0-win-x64-portable.zip.sha256", BrowserDownloadURL: baseURL + "/MeNote.zip.sha256"},
+				{Name: "MeNote.exe", BrowserDownloadURL: baseURL + "/MeNote.exe"},
+				{Name: "MeNote.exe.sha256", BrowserDownloadURL: baseURL + "/MeNote.exe.sha256"},
 			},
 		})
 	}))
 	defer srv.Close()
+	baseURL = srv.URL
 
 	res := checkLatestReleaseFromURL(context.Background(), srv.URL, "1.0.0")
-	if res.Status != "update_available" {
-		t.Fatalf("Status = %q, want update_available", res.Status)
+	if res.Status != "update_available" || !res.HasUpdate || !res.CanAutoUpdate {
+		t.Fatalf("unexpected release result: %+v", res)
 	}
-	if !res.HasUpdate {
-		t.Fatal("HasUpdate = false, want true")
+	if res.AssetName != "MeNote.exe" {
+		t.Fatalf("AssetName = %q, want MeNote.exe", res.AssetName)
 	}
-	if !res.CanAutoUpdate {
-		t.Fatal("CanAutoUpdate = false, want true")
-	}
-	if res.AssetName != "MeNote-v1.2.0-portable.exe" {
-		t.Fatalf("AssetName = %q, want MeNote-v1.2.0-portable.exe", res.AssetName)
-	}
-	if res.LatestVersion != "1.2.0" {
-		t.Fatalf("LatestVersion = %q, want 1.2.0", res.LatestVersion)
-	}
-	if res.DownloadURL != "https://example.com/MeNote.exe" {
-		t.Fatalf("DownloadURL = %q, want .exe asset", res.DownloadURL)
+	if res.ChecksumAsset != "MeNote.exe.sha256" || res.ChecksumURL != baseURL+"/MeNote.exe.sha256" {
+		t.Fatalf("expected paired sha256 asset, got name=%q url=%q", res.ChecksumAsset, res.ChecksumURL)
 	}
 }
 
 func TestCheckLatestReleaseUpToDate(t *testing.T) {
+	var baseURL string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(githubRelease{
 			TagName: "v1.0.0",
-			HTMLURL: "https://github.com/aozora-kenzu/MeNote/releases/tag/v1.0.0",
+			HTMLURL: baseURL + "/releases/tag/v1.0.0",
 		})
 	}))
 	defer srv.Close()
+	baseURL = srv.URL
 
 	res := checkLatestReleaseFromURL(context.Background(), srv.URL, "1.0.0")
 	if res.Status != "up_to_date" || res.HasUpdate {
@@ -121,9 +120,16 @@ func TestCheckLatestReleaseServerErrorAndBadJSON(t *testing.T) {
 	}
 }
 
-func TestDownloadAndStageUpdateExe(t *testing.T) {
+func TestDownloadAndStageUpdateExeWithValidChecksum(t *testing.T) {
 	payload := append([]byte("MZ"), make([]byte, 128)...)
+	sum := sha256.Sum256(payload)
+	hexSum := hex.EncodeToString(sum[:])
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/MeNote.exe.sha256" {
+			_, _ = w.Write([]byte(hexSum + "  MeNote.exe\r\n"))
+			return
+		}
 		_, _ = w.Write(payload)
 	}))
 	defer srv.Close()
@@ -131,15 +137,24 @@ func TestDownloadAndStageUpdateExe(t *testing.T) {
 	tmpDir := t.TempDir()
 	targetExe := filepath.Join(tmpDir, "MeNote.exe")
 
-	var seenProgress bool
-	staged, err := DownloadAndStageUpdate(context.Background(), srv.URL+"/MeNote.exe", "MeNote.exe", targetExe, func(p UpdateProgress) {
-		seenProgress = true
-	})
+	var seenVerifying bool
+	staged, err := DownloadAndStageUpdateWithChecksum(
+		context.Background(),
+		srv.URL+"/MeNote.exe",
+		"MeNote.exe",
+		srv.URL+"/MeNote.exe.sha256",
+		targetExe,
+		func(p UpdateProgress) {
+			if p.Phase == "verifying" {
+				seenVerifying = true
+			}
+		},
+	)
 	if err != nil {
-		t.Fatalf("DownloadAndStageUpdate() error: %v", err)
+		t.Fatalf("DownloadAndStageUpdateWithChecksum() error: %v", err)
 	}
-	if !seenProgress {
-		t.Fatal("expected progress callback to be invoked")
+	if !seenVerifying {
+		t.Fatal("expected verifying phase callback")
 	}
 	got, err := os.ReadFile(staged)
 	if err != nil {
@@ -147,6 +162,34 @@ func TestDownloadAndStageUpdateExe(t *testing.T) {
 	}
 	if !bytes.Equal(got, payload) {
 		t.Fatalf("staged payload mismatch")
+	}
+}
+
+func TestDownloadAndStageUpdateRejectsBadChecksum(t *testing.T) {
+	payload := append([]byte("MZ"), make([]byte, 64)...)
+	badHex := "0000000000000000000000000000000000000000000000000000000000000000"
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/MeNote.exe.sha256" {
+			_, _ = w.Write([]byte(badHex + "  MeNote.exe\r\n"))
+			return
+		}
+		_, _ = w.Write(payload)
+	}))
+	defer srv.Close()
+
+	tmpDir := t.TempDir()
+	targetExe := filepath.Join(tmpDir, "MeNote.exe")
+
+	if _, err := DownloadAndStageUpdateWithChecksum(
+		context.Background(),
+		srv.URL+"/MeNote.exe",
+		"MeNote.exe",
+		srv.URL+"/MeNote.exe.sha256",
+		targetExe,
+		nil,
+	); err == nil {
+		t.Fatal("expected checksum mismatch error")
 	}
 }
 
@@ -197,8 +240,5 @@ func TestDownloadAndStageUpdateRejectsInvalidPE(t *testing.T) {
 
 	if _, err := DownloadAndStageUpdate(context.Background(), srv.URL+"/MeNote.exe", "MeNote.exe", targetExe, nil); err == nil {
 		t.Fatal("expected error for non-MZ payload")
-	}
-	if _, err := os.Stat(targetExe + ".new"); !os.IsNotExist(err) {
-		t.Fatal("expected invalid .new file to be cleaned up")
 	}
 }

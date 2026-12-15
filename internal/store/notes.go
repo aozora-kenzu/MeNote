@@ -16,11 +16,11 @@ import (
 
 func makeSnippet(content string, isLocked bool) string {
 	if isLocked {
-		return "Catatan terkunci (terenkripsi AES-256)"
+		return "Locked note (AES-256 encrypted)"
 	}
 	cleaned := strings.Join(strings.Fields(content), " ")
 	if cleaned == "" {
-		return "Catatan kosong..."
+		return "Empty note..."
 	}
 	runes := []rune(cleaned)
 	if len(runes) > 130 {
@@ -142,7 +142,7 @@ func (s *Store) GetNote(id string) (Note, error) {
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return Note{}, errors.New("catatan tidak ditemukan")
+			return Note{}, errors.New("note not found")
 		}
 		return Note{}, err
 	}
@@ -188,7 +188,7 @@ func (s *Store) CreateNote(folderID, title, format, content string) (Note, error
 
 	title = strings.TrimSpace(title)
 	if title == "" {
-		title = "Catatan Tanpa Judul"
+		title = "Untitled Note"
 	}
 	if !isValidNoteFormat(format) {
 		format = "markdown"
@@ -239,16 +239,16 @@ func (s *Store) SaveNote(id, title, content, format string, tags []string, folde
 	).Scan(&curReadOnly, &curLocked, &curTrashed, &curLinkedFolder, &curSourcePath)
 	if err != nil {
 		s.mu.Unlock()
-		return Note{}, errors.New("catatan tidak ditemukan")
+		return Note{}, errors.New("note not found")
 	}
 	if curReadOnly == 1 {
 		s.mu.Unlock()
-		return Note{}, errors.New("catatan berada dalam mode Baca Saja (Read-Only)")
+		return Note{}, errors.New("note is in Read-Only mode")
 	}
 
 	title = strings.TrimSpace(title)
 	if title == "" {
-		title = "Catatan Tanpa Judul"
+		title = "Untitled Note"
 	}
 	if !isValidNoteFormat(format) {
 		format = "plain"
@@ -262,7 +262,7 @@ func (s *Store) SaveNote(id, title, content, format string, tags []string, folde
 		pass, ok := s.sessionPasswords[id]
 		if !ok {
 			s.mu.Unlock()
-			return Note{}, errors.New("catatan masih terkunci, buka kunci terlebih dahulu untuk menyimpan perubahan")
+			return Note{}, errors.New("note is locked; unlock it first to save changes")
 		}
 		enc, salt, encErr := crypto.EncryptText(content, pass)
 		if encErr != nil {
@@ -319,7 +319,7 @@ func (s *Store) SaveNote(id, title, content, format string, tags []string, folde
 func (s *Store) RenameNote(id, newTitle string) (NoteSummary, error) {
 	newTitle = strings.TrimSpace(newTitle)
 	if newTitle == "" {
-		return NoteSummary{}, errors.New("judul catatan tidak boleh kosong")
+		return NoteSummary{}, errors.New("note title cannot be empty")
 	}
 
 	s.mu.Lock()
@@ -327,11 +327,11 @@ func (s *Store) RenameNote(id, newTitle string) (NoteSummary, error) {
 	err := s.db.QueryRow(`SELECT is_trashed FROM notes WHERE id = ?`, id).Scan(&isTrashed)
 	if err != nil {
 		s.mu.Unlock()
-		return NoteSummary{}, errors.New("catatan tidak ditemukan")
+		return NoteSummary{}, errors.New("note not found")
 	}
 	if isTrashed == 1 {
 		s.mu.Unlock()
-		return NoteSummary{}, errors.New("catatan di sampah tidak dapat diubah namanya")
+		return NoteSummary{}, errors.New("cannot rename a note in Trash")
 	}
 	_, err = s.db.Exec(`UPDATE notes SET title = ?, updated_at = ? WHERE id = ?`, newTitle, nowISO(), id)
 	s.mu.Unlock()
@@ -381,9 +381,9 @@ func (s *Store) DuplicateNote(id string) (Note, error) {
 		return Note{}, err
 	}
 	if orig.IsLocked && !orig.IsSessionUnlocked {
-		return Note{}, errors.New("buka kunci catatan terlebih dahulu sebelum menduplikasi")
+		return Note{}, errors.New("unlock the note before duplicating")
 	}
-	newTitle := orig.Title + " (Salinan)"
+	newTitle := orig.Title + " (Copy)"
 	dup, err := s.CreateNote(orig.FolderID, newTitle, orig.Format, orig.Content)
 	if err != nil {
 		return Note{}, err

@@ -3,6 +3,8 @@ package updater
 import (
 	"archive/zip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,7 +18,7 @@ import (
 )
 
 const (
-	AppVersion       = "1.1.0"
+	AppVersion       = "1.2.0"
 	RepoOwner        = "aozora-kenzu"
 	RepoName         = "MeNote"
 	GitHubRepoURL    = "https://github.com/aozora-kenzu/MeNote"
@@ -25,17 +27,18 @@ const (
 
 // AppInfo describes static application metadata and portable directory paths.
 type AppInfo struct {
-	Name       string `json:"name"`
-	Version    string `json:"version"`
-	Developer  string `json:"developer"`
-	Email      string `json:"email"`
-	Website    string `json:"website"`
-	Telegram   string `json:"telegram"`
-	GitHubRepo string `json:"githubRepo"`
-	License    string `json:"license"`
-	BuiltWith  string `json:"builtWith"`
-	AppFolder  string `json:"appFolder"`
-	DataFolder string `json:"dataFolder"`
+	Name         string `json:"name"`
+	Version      string `json:"version"`
+	Developer    string `json:"developer"`
+	Organization string `json:"organization"`
+	Email        string `json:"email"`
+	Website      string `json:"website"`
+	Telegram     string `json:"telegram"`
+	GitHubRepo   string `json:"githubRepo"`
+	License      string `json:"license"`
+	BuiltWith    string `json:"builtWith"`
+	AppFolder    string `json:"appFolder"`
+	DataFolder   string `json:"dataFolder"`
 }
 
 // UpdateCheckResult represents the outcome of checking GitHub Releases for updates.
@@ -49,15 +52,17 @@ type UpdateCheckResult struct {
 	PublishedAt    string `json:"publishedAt"`
 	DownloadURL    string `json:"downloadUrl"`
 	AssetName      string `json:"assetName"`
+	ChecksumURL    string `json:"checksumUrl"`
+	ChecksumAsset  string `json:"checksumAsset"`
 	CanAutoUpdate  bool   `json:"canAutoUpdate"`
 	CheckedAt      string `json:"checkedAt"`
 	Status         string `json:"status"` // "up_to_date" | "update_available" | "no_release" | "error"
 	Error          string `json:"error,omitempty"`
 }
 
-// UpdateProgress reports download and staging progress to the UI.
+// UpdateProgress reports download, verification, and staging progress to the UI.
 type UpdateProgress struct {
-	Phase      string `json:"phase"` // "downloading" | "extracting" | "restarting"
+	Phase      string `json:"phase"` // "downloading" | "verifying" | "extracting" | "restarting"
 	Downloaded int64  `json:"downloaded"`
 	Total      int64  `json:"total"`
 	Percent    int    `json:"percent"`
@@ -88,17 +93,18 @@ func BuildAppInfo(dataDir string) AppInfo {
 	}
 
 	return AppInfo{
-		Name:       "MeNote",
-		Version:    AppVersion,
-		Developer:  "AKZ Team",
-		Email:      "aozora@botsec.dev",
-		Website:    "https://botsec.dev",
-		Telegram:   "https://t.me/AozoraKZ",
-		GitHubRepo: GitHubRepoURL,
-		License:    "MIT License (Copyright © 2026 AKZ Team)",
-		BuiltWith:  "Go + Wails v2 + React + TypeScript",
-		AppFolder:  appFolder,
-		DataFolder: dataDir,
+		Name:         "MeNote",
+		Version:      AppVersion,
+		Developer:    "Aozora Kenzu",
+		Organization: "AKZ Team",
+		Email:        "aozora@botsec.dev",
+		Website:      "https://botsec.dev",
+		Telegram:     "https://t.me/AozoraKZ",
+		GitHubRepo:   GitHubRepoURL,
+		License:      "MIT License (Copyright © 2026 Aozora Kenzu / AKZ Team)",
+		BuiltWith:    "Go 1.26 + Wails v2 + React 19 + TypeScript",
+		AppFolder:    appFolder,
+		DataFolder:   dataDir,
 	}
 }
 
@@ -201,7 +207,7 @@ func checkLatestReleaseFromURL(ctx context.Context, apiURL, currentVersion strin
 	res.ReleaseName = strings.TrimSpace(rel.Name)
 	res.ReleaseNotes = strings.TrimSpace(rel.Body)
 	res.PublishedAt = rel.PublishedAt
-	res.DownloadURL, res.AssetName, res.CanAutoUpdate = selectDownloadAsset(rel.Assets, res.ReleaseURL)
+	res.DownloadURL, res.AssetName, res.ChecksumURL, res.ChecksumAsset, res.CanAutoUpdate = selectDownloadAsset(rel.Assets, res.ReleaseURL)
 
 	if latest == "" {
 		res.Status = "no_release"
@@ -218,25 +224,46 @@ func checkLatestReleaseFromURL(ctx context.Context, apiURL, currentVersion strin
 	return res
 }
 
-func selectDownloadAsset(assets []githubAsset, fallbackURL string) (url, name string, autoUpdatable bool) {
+func selectDownloadAsset(assets []githubAsset, fallbackURL string) (url, name, checksumURL, checksumName string, autoUpdatable bool) {
+	var exeAsset *githubAsset
 	var zipAsset *githubAsset
+
 	for i := range assets {
 		a := &assets[i]
 		if a.BrowserDownloadURL == "" {
 			continue
 		}
 		lower := strings.ToLower(a.Name)
-		if strings.HasSuffix(lower, ".exe") {
-			return a.BrowserDownloadURL, a.Name, true
+		if exeAsset == nil && strings.HasSuffix(lower, ".exe") {
+			exeAsset = a
 		}
 		if zipAsset == nil && strings.HasSuffix(lower, ".zip") {
 			zipAsset = a
 		}
 	}
-	if zipAsset != nil {
-		return zipAsset.BrowserDownloadURL, zipAsset.Name, true
+
+	selected := exeAsset
+	if selected == nil {
+		selected = zipAsset
 	}
-	return fallbackURL, "", false
+	if selected == nil {
+		return fallbackURL, "", "", "", false
+	}
+
+	wantSha := strings.ToLower(selected.Name) + ".sha256"
+	for i := range assets {
+		a := &assets[i]
+		if a.BrowserDownloadURL == "" {
+			continue
+		}
+		if strings.ToLower(a.Name) == wantSha {
+			checksumURL = a.BrowserDownloadURL
+			checksumName = a.Name
+			break
+		}
+	}
+
+	return selected.BrowserDownloadURL, selected.Name, checksumURL, checksumName, true
 }
 
 // CleanupOldUpdateFiles removes leftover .old and .new artifacts beside exePath.
@@ -248,19 +275,32 @@ func CleanupOldUpdateFiles(exePath string) {
 	_ = os.Remove(exePath + ".new")
 }
 
-// DownloadAndStageUpdate downloads a release .exe or .zip asset, validates the PE executable,
-// and stages it as <targetExePath>.new ready for replacement.
+// DownloadAndStageUpdate downloads a release .exe or .zip asset without checksum verification.
 func DownloadAndStageUpdate(
 	ctx context.Context,
 	downloadURL, assetName, targetExePath string,
 	onProgress func(UpdateProgress),
 ) (string, error) {
+	return DownloadAndStageUpdateWithChecksum(ctx, downloadURL, assetName, "", targetExePath, onProgress)
+}
+
+// DownloadAndStageUpdateWithChecksum downloads a release .exe or .zip asset, optionally verifies
+// its SHA-256 digest against checksumURL, validates the PE executable, and stages it as <targetExePath>.new.
+func DownloadAndStageUpdateWithChecksum(
+	ctx context.Context,
+	downloadURL, assetName, checksumURL, targetExePath string,
+	onProgress func(UpdateProgress),
+) (string, error) {
 	cleanedURL := strings.TrimSpace(downloadURL)
 	if !strings.HasPrefix(cleanedURL, "https://") && !strings.HasPrefix(cleanedURL, "http://") {
-		return "", errors.New("URL unduhan pembaruan tidak valid")
+		return "", errors.New("invalid update download URL")
 	}
 	if strings.TrimSpace(targetExePath) == "" {
-		return "", errors.New("path executable target tidak ditemukan")
+		return "", errors.New("target executable path not found")
+	}
+	targetBase := strings.ToLower(filepath.Base(targetExePath))
+	if targetBase == "go.exe" || targetBase == "wails.exe" {
+		return "", errors.New("self-update is disabled while running in development host mode")
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cleanedURL, nil)
@@ -273,12 +313,12 @@ func DownloadAndStageUpdate(
 	client := &http.Client{Timeout: 5 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("gagal mengunduh pembaruan: %w", err)
+		return "", fmt.Errorf("failed to download update: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("server mengembalikan HTTP %d saat mengunduh", resp.StatusCode)
+		return "", fmt.Errorf("update server returned HTTP %d", resp.StatusCode)
 	}
 
 	tmpDownload, err := os.CreateTemp("", "menote-dl-*")
@@ -292,6 +332,7 @@ func DownloadAndStageUpdate(
 	var downloaded int64
 	buf := make([]byte, 32*1024)
 	lastEmit := time.Time{}
+	hasher := sha256.New()
 
 	emit := func(p UpdateProgress) {
 		if onProgress != nil {
@@ -308,6 +349,7 @@ func DownloadAndStageUpdate(
 				_ = tmpDownload.Close()
 				return "", wErr
 			}
+			_, _ = hasher.Write(buf[:n])
 			downloaded += int64(n)
 			if time.Since(lastEmit) >= 120*time.Millisecond || readErr == io.EOF {
 				pct := 0
@@ -331,11 +373,24 @@ func DownloadAndStageUpdate(
 		}
 		if readErr != nil {
 			_ = tmpDownload.Close()
-			return "", fmt.Errorf("unduhan terputus: %w", readErr)
+			return "", fmt.Errorf("download interrupted: %w", readErr)
 		}
 	}
 	if err := tmpDownload.Close(); err != nil {
 		return "", err
+	}
+
+	actualHash := hex.EncodeToString(hasher.Sum(nil))
+	cleanedChecksumURL := strings.TrimSpace(checksumURL)
+	if cleanedChecksumURL != "" {
+		emit(UpdateProgress{Phase: "verifying", Downloaded: downloaded, Total: total, Percent: 100})
+		expectedHash, err := fetchExpectedSHA256(ctx, cleanedChecksumURL)
+		if err != nil {
+			return "", fmt.Errorf("failed to fetch SHA-256 checksum: %w", err)
+		}
+		if !strings.EqualFold(actualHash, expectedHash) {
+			return "", fmt.Errorf("SHA-256 checksum mismatch: expected %s, got %s", expectedHash, actualHash)
+		}
 	}
 
 	stagedPath := targetExePath + ".new"
@@ -365,10 +420,52 @@ func DownloadAndStageUpdate(
 	return stagedPath, nil
 }
 
+func fetchExpectedSHA256(ctx context.Context, checksumURL string) (string, error) {
+	if !strings.HasPrefix(checksumURL, "https://") && !strings.HasPrefix(checksumURL, "http://") {
+		return "", errors.New("invalid checksum URL")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, checksumURL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "MeNote/"+AppVersion)
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("checksum server returned HTTP %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if err != nil {
+		return "", err
+	}
+	return parseSHA256Text(string(raw))
+}
+
+func parseSHA256Text(raw string) (string, error) {
+	for _, line := range strings.Split(raw, "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) == 0 {
+			continue
+		}
+		candidate := strings.ToLower(strings.TrimPrefix(fields[0], "\ufeff"))
+		if len(candidate) == 64 {
+			if _, err := hex.DecodeString(candidate); err == nil {
+				return candidate, nil
+			}
+		}
+	}
+	return "", errors.New("invalid SHA-256 checksum file format")
+}
+
 func extractExeFromZip(zipPath, dstExePath string) error {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
-		return fmt.Errorf("file arsip pembaruan tidak valid: %w", err)
+		return fmt.Errorf("invalid update archive: %w", err)
 	}
 	defer zr.Close()
 
@@ -387,7 +484,7 @@ func extractExeFromZip(zipPath, dstExePath string) error {
 		}
 	}
 	if targetFile == nil {
-		return errors.New("file .exe tidak ditemukan di dalam arsip pembaruan")
+		return errors.New("executable (.exe) not found inside update archive")
 	}
 
 	rc, err := targetFile.Open()
@@ -433,7 +530,7 @@ func validatePEExecutable(path string) error {
 		return err
 	}
 	if fi.Size() < 2 {
-		return errors.New("file pembaruan kosong atau korup")
+		return errors.New("update file is empty or corrupted")
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -446,7 +543,7 @@ func validatePEExecutable(path string) error {
 		return err
 	}
 	if magic[0] != 'M' || magic[1] != 'Z' {
-		return errors.New("file pembaruan bukan executable Windows (.exe) yang valid")
+		return errors.New("update file is not a valid Windows executable (.exe)")
 	}
 	return nil
 }

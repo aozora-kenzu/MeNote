@@ -6,8 +6,8 @@ export function AddWatchedFolderDialog(arg1, arg2) {
   return window['go']['main']['App']['AddWatchedFolderDialog'](arg1, arg2);
 }
 
-export function ApplyUpdateAndRestart(arg1, arg2) {
-  return window['go']['main']['App']['ApplyUpdateAndRestart'](arg1, arg2);
+export function ApplyUpdateAndRestart(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ApplyUpdateAndRestart'](arg1, arg2, arg3);
 }
 
 export function BackupNow() {
@@ -86,6 +86,10 @@ export function ImportFolderDialog(arg1, arg2) {
   return window['go']['main']['App']['ImportFolderDialog'](arg1, arg2);
 }
 
+export function IsAppLocked() {
+  return window['go']['main']['App']['IsAppLocked']();
+}
+
 export function ListBackupsInDir(arg1) {
   return window['go']['main']['App']['ListBackupsInDir'](arg1);
 }
@@ -112,6 +116,10 @@ export function ListWatchedFolders() {
 
 export function LockAllNotesInSession() {
   return window['go']['main']['App']['LockAllNotesInSession']();
+}
+
+export function LockApp() {
+  return window['go']['main']['App']['LockApp']();
 }
 
 export function LockNoteSession(arg1) {

@@ -43,10 +43,10 @@ func (s *Store) CreateFolder(name, color, icon string) (Folder, error) {
 
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return Folder{}, errors.New("nama folder tidak boleh kosong")
+		return Folder{}, errors.New("folder name cannot be empty")
 	}
 	if color == "" {
-		color = "#dc2626"
+		color = "#58a6ff"
 	}
 	if icon == "" {
 		icon = "folder"
@@ -77,10 +77,10 @@ func (s *Store) UpdateFolder(id, name, color, icon string) (Folder, error) {
 
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return Folder{}, errors.New("nama folder tidak boleh kosong")
+		return Folder{}, errors.New("folder name cannot be empty")
 	}
 	if color == "" {
-		color = "#dc2626"
+		color = "#58a6ff"
 	}
 	if icon == "" {
 		icon = "folder"
@@ -96,7 +96,7 @@ func (s *Store) UpdateFolder(id, name, color, icon string) (Folder, error) {
 	}
 	aff, _ := res.RowsAffected()
 	if aff == 0 {
-		return Folder{}, errors.New("folder tidak ditemukan")
+		return Folder{}, errors.New("folder not found")
 	}
 	var f Folder
 	err = s.db.QueryRow(`

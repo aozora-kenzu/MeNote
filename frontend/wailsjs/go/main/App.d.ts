@@ -5,7 +5,7 @@ import {updater} from '../models';
 
 export function AddWatchedFolderDialog(arg1:boolean,arg2:boolean):Promise<store.ImportResult>;
 
-export function ApplyUpdateAndRestart(arg1:string,arg2:string):Promise<void>;
+export function ApplyUpdateAndRestart(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function BackupNow():Promise<store.BackupInfo>;
 
@@ -45,6 +45,8 @@ export function ImportFilesDialog(arg1:string):Promise<store.ImportResult>;
 
 export function ImportFolderDialog(arg1:string,arg2:boolean):Promise<store.ImportResult>;
 
+export function IsAppLocked():Promise<boolean>;
+
 export function ListBackupsInDir(arg1:string):Promise<Array<store.BackupInfo>>;
 
 export function ListFolders():Promise<Array<store.Folder>>;
@@ -58,6 +60,8 @@ export function ListVersions(arg1:string):Promise<Array<store.NoteVersion>>;
 export function ListWatchedFolders():Promise<Array<store.WatchedFolder>>;
 
 export function LockAllNotesInSession():Promise<void>;
+
+export function LockApp():Promise<void>;
 
 export function LockNoteSession(arg1:string):Promise<store.Note>;
 

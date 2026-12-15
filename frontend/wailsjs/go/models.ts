@@ -19,6 +19,7 @@ export namespace store {
 	    lastBackupDir: string;
 	    backupDirs: string[];
 	    appLockEnabled: boolean;
+	    autoCheckUpdates: boolean;
 	    sortBy: string;
 	
 	    static createFrom(source: any = {}) {
@@ -45,6 +46,7 @@ export namespace store {
 	        this.lastBackupDir = source["lastBackupDir"];
 	        this.backupDirs = source["backupDirs"];
 	        this.appLockEnabled = source["appLockEnabled"];
+	        this.autoCheckUpdates = source["autoCheckUpdates"];
 	        this.sortBy = source["sortBy"];
 	    }
 	}
@@ -415,6 +417,7 @@ export namespace updater {
 	    name: string;
 	    version: string;
 	    developer: string;
+	    organization: string;
 	    email: string;
 	    website: string;
 	    telegram: string;
@@ -433,6 +436,7 @@ export namespace updater {
 	        this.name = source["name"];
 	        this.version = source["version"];
 	        this.developer = source["developer"];
+	        this.organization = source["organization"];
 	        this.email = source["email"];
 	        this.website = source["website"];
 	        this.telegram = source["telegram"];
@@ -453,6 +457,8 @@ export namespace updater {
 	    publishedAt: string;
 	    downloadUrl: string;
 	    assetName: string;
+	    checksumUrl: string;
+	    checksumAsset: string;
 	    canAutoUpdate: boolean;
 	    checkedAt: string;
 	    status: string;
@@ -473,6 +479,8 @@ export namespace updater {
 	        this.publishedAt = source["publishedAt"];
 	        this.downloadUrl = source["downloadUrl"];
 	        this.assetName = source["assetName"];
+	        this.checksumUrl = source["checksumUrl"];
+	        this.checksumAsset = source["checksumAsset"];
 	        this.canAutoUpdate = source["canAutoUpdate"];
 	        this.checkedAt = source["checkedAt"];
 	        this.status = source["status"];

@@ -8,12 +8,12 @@ import (
 func defaultSettings() AppSettings {
 	return AppSettings{
 		Theme:            "dark",
-		Accent:           "crimson",
-		Language:         "id",
+		Accent:           "blue",
+		Language:         "en",
 		SidebarCollapsed: false,
 		SidebarWidth:     280,
 		DefaultFormat:    "markdown",
-		EditorFontFamily: "mono",
+		EditorFontFamily: "IoskeleyMono",
 		EditorFontSize:   14,
 		FontLigatures:    true,
 		LineNumbers:      true,
@@ -25,6 +25,7 @@ func defaultSettings() AppSettings {
 		LastBackupDir:    "",
 		BackupDirs:       []string{},
 		AppLockEnabled:   false,
+		AutoCheckUpdates: true,
 		SortBy:           "title_asc",
 	}
 }
@@ -59,8 +60,8 @@ func (s *Store) GetSettings() (AppSettings, error) {
 	if cfg.LastBackupDir == "" {
 		cfg.LastBackupDir = s.backupsDir
 	}
-	if cfg.Language != "id" && cfg.Language != "en" {
-		cfg.Language = "id"
+	if cfg.Language != "en" && cfg.Language != "id" {
+		cfg.Language = "en"
 	}
 	if cfg.SortBy == "" {
 		cfg.SortBy = "title_asc"
@@ -76,8 +77,8 @@ func (s *Store) SaveSettings(cfg AppSettings) (AppSettings, error) {
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, appPINHashKey).Scan(&pinHash)
 	cfg.AppLockEnabled = err == nil && strings.TrimSpace(pinHash) != ""
 
-	if cfg.Language != "id" && cfg.Language != "en" {
-		cfg.Language = "id"
+	if cfg.Language != "en" && cfg.Language != "id" {
+		cfg.Language = "en"
 	}
 	if cfg.SidebarWidth < 210 {
 		cfg.SidebarWidth = 210

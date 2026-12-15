@@ -1,74 +1,125 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "IoskeleyMono";
+  src: url("./assets/fonts/IoskeleyMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IoskeleyMono";
+  src: url("./assets/fonts/IoskeleyMono-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IoskeleyMono";
+  src: url("./assets/fonts/IoskeleyMono-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IoskeleyMono";
+  src: url("./assets/fonts/IoskeleyMono-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IoskeleyMono";
+  src: url("./assets/fonts/IoskeleyMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --wails-drop-target: drop;
-  --accent: #dc2626;
-  --accent-hover: #b91c1c;
-  --accent-soft: rgba(220, 38, 38, 0.14);
-  --accent-ring: rgba(220, 38, 38, 0.35);
+  --accent: #2f81f7;
+  --accent-hover: #1f6feb;
+  --accent-soft: rgba(47, 129, 247, 0.14);
+  --accent-ring: rgba(47, 129, 247, 0.35);
 
-  --bg-app: #f4f6f9;
+  --bg-app: #f6f8fa;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-hover: #eef2f6;
-  --bg-active: #e2e8f0;
-  --bg-input: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --code-bg: #f1f5f9;
-  --shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.18);
+  --bg-elevated: #f6f8fa;
+  --bg-hover: #eaeef2;
+  --bg-active: #d0d7de;
+  --bg-input: #ffffff;
+  --border-subtle: #d0d7de;
+  --border-strong: #afb8c1;
+  --text-primary: #1f2328;
+  --text-secondary: #59636e;
+  --text-muted: #818b98;
+  --code-bg: #f6f8fa;
+  --shadow-lg: 0 18px 40px -12px rgba(31, 35, 40, 0.18);
   color-scheme: light;
 }
 
+/* Strict GitHub Dark Palette */
 html.dark {
-  --bg-app: #0b0e14;
-  --bg-surface: #111620;
-  --bg-elevated: #171d2b;
-  --bg-hover: #1d2536;
-  --bg-active: #253047;
-  --bg-input: #0e131c;
-  --border-subtle: #1f293d;
-  --border-strong: #2e3b56;
-  --text-primary: #f1f5f9;
-  --text-secondary: #a6b3c9;
-  --text-muted: #64748b;
-  --code-bg: #0c1018;
-  --shadow-lg: 0 22px 48px -12px rgba(0, 0, 0, 0.65);
+  --bg-app: #0d1117;
+  --bg-surface: #161b22;
+  --bg-elevated: #161b22;
+  --bg-hover: #21262d;
+  --bg-active: #21262d;
+  --bg-input: #010409;
+  --border-subtle: #21262d;
+  --border-strong: #30363d;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #7d8590;
+  --code-bg: #010409;
+  --shadow-lg: 0 22px 48px -12px rgba(1, 4, 9, 0.85);
   color-scheme: dark;
 }
 
-html[data-accent="crimson"] {
-  --accent: #dc2626;
-  --accent-hover: #b91c1c;
-  --accent-soft: rgba(220, 38, 38, 0.16);
-  --accent-ring: rgba(220, 38, 38, 0.4);
-}
 html[data-accent="blue"] {
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.16);
-  --accent-ring: rgba(37, 99, 235, 0.4);
+  --accent: #58a6ff;
+  --accent-hover: #2f81f7;
+  --accent-soft: rgba(88, 166, 255, 0.15);
+  --accent-ring: rgba(88, 166, 255, 0.38);
 }
+html[data-accent="green"],
 html[data-accent="emerald"] {
-  --accent: #059669;
-  --accent-hover: #047857;
-  --accent-soft: rgba(5, 150, 105, 0.16);
-  --accent-ring: rgba(5, 150, 105, 0.4);
+  --accent: #3fb950;
+  --accent-hover: #2ea043;
+  --accent-soft: rgba(63, 185, 80, 0.15);
+  --accent-ring: rgba(63, 185, 80, 0.38);
 }
+html[data-accent="red"],
+html[data-accent="crimson"] {
+  --accent: #f85149;
+  --accent-hover: #da3633;
+  --accent-soft: rgba(248, 81, 73, 0.15);
+  --accent-ring: rgba(248, 81, 73, 0.38);
+}
+html[data-accent="orange"] {
+  --accent: #d29922;
+  --accent-hover: #bb8009;
+  --accent-soft: rgba(210, 153, 34, 0.15);
+  --accent-ring: rgba(210, 153, 34, 0.38);
+}
+html[data-accent="purple"],
 html[data-accent="violet"] {
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-soft: rgba(124, 58, 237, 0.16);
-  --accent-ring: rgba(124, 58, 237, 0.4);
+  --accent: #bc8cff;
+  --accent-hover: #a371f7;
+  --accent-soft: rgba(188, 140, 255, 0.15);
+  --accent-ring: rgba(188, 140, 255, 0.38);
 }
+html[data-accent="yellow"],
 html[data-accent="amber"] {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-soft: rgba(217, 119, 6, 0.16);
-  --accent-ring: rgba(217, 119, 6, 0.4);
+  --accent: #e3b341;
+  --accent-hover: #d29922;
+  --accent-soft: rgba(227, 179, 65, 0.15);
+  --accent-ring: rgba(227, 179, 65, 0.38);
 }
 
 html, body, #root {
@@ -80,7 +131,7 @@ html, body, #root {
   --wails-drop-target: drop;
   background-color: var(--bg-app);
   color: var(--text-primary);
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+  font-family: "IoskeleyMono", "Ioskeley Mono", "JetBrains Mono", Consolas, monospace;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -109,7 +160,7 @@ html, body, #root {
 
 /* Font presets for editor */
 .font-editor-mono {
-  font-family: "JetBrains Mono", "Cascadia Code", "Consolas", "Fira Code", monospace;
+  font-family: "IoskeleyMono", "Ioskeley Mono", "JetBrains Mono", Consolas, monospace;
 }
 .font-editor-sans {
   font-family: "Segoe UI", "Inter", system-ui, sans-serif;
@@ -181,7 +232,7 @@ html, body, #root {
   border: 1px solid var(--border-subtle);
   padding: 0.12em 0.38em;
   border-radius: 5px;
-  font-family: var(--editor-code-font, "JetBrains Mono", "Cascadia Code", "Consolas", monospace);
+  font-family: var(--editor-code-font, "IoskeleyMono", "Ioskeley Mono", Consolas, monospace);
   font-variant-ligatures: var(--editor-font-ligatures, normal);
   font-feature-settings: var(--editor-font-feature-settings, "liga" 1, "calt" 1);
   font-size: 0.88em;
@@ -222,7 +273,7 @@ html, body, #root {
   margin: 0;
   padding: 12px 14px;
   overflow-x: auto;
-  font-family: var(--editor-code-font, "JetBrains Mono", "Cascadia Code", "Consolas", monospace);
+  font-family: var(--editor-code-font, "IoskeleyMono", "Ioskeley Mono", Consolas, monospace);
   font-variant-ligatures: var(--editor-font-ligatures, normal);
   font-feature-settings: var(--editor-font-feature-settings, "liga" 1, "calt" 1);
   font-size: 0.88em;
@@ -254,16 +305,16 @@ html, body, #root {
   text-underline-offset: 2px;
 }
 
-/* Highlight.js minimal dual-theme tokens */
-.hljs-keyword, .hljs-selector-tag, .hljs-title { color: #c084fc; font-weight: 600; }
-.hljs-string, .hljs-attr, .hljs-addition { color: #34d399; }
-.hljs-number, .hljs-literal, .hljs-variable { color: #fbbf24; }
-.hljs-comment, .hljs-quote { color: #64748b; font-style: italic; }
-.hljs-built_in, .hljs-type, .hljs-function { color: #60a5fa; }
-html:not(.dark) .hljs-keyword, html:not(.dark) .hljs-selector-tag, html:not(.dark) .hljs-title { color: #7c3aed; }
-html:not(.dark) .hljs-string, html:not(.dark) .hljs-attr, html:not(.dark) .hljs-addition { color: #059669; }
-html:not(.dark) .hljs-number, html:not(.dark) .hljs-literal, html:not(.dark) .hljs-variable { color: #b45309; }
-html:not(.dark) .hljs-built_in, html:not(.dark) .hljs-type, html:not(.dark) .hljs-function { color: #2563eb; }
+/* Highlight.js GitHub Dark & Light tokens */
+.hljs-keyword, .hljs-selector-tag, .hljs-title { color: #bc8cff; font-weight: 600; }
+.hljs-string, .hljs-attr, .hljs-addition { color: #3fb950; }
+.hljs-number, .hljs-literal, .hljs-variable { color: #e3b341; }
+.hljs-comment, .hljs-quote { color: #8b949e; font-style: italic; }
+.hljs-built_in, .hljs-type, .hljs-function { color: #58a6ff; }
+html:not(.dark) .hljs-keyword, html:not(.dark) .hljs-selector-tag, html:not(.dark) .hljs-title { color: #8250df; }
+html:not(.dark) .hljs-string, html:not(.dark) .hljs-attr, html:not(.dark) .hljs-addition { color: #116329; }
+html:not(.dark) .hljs-number, html:not(.dark) .hljs-literal, html:not(.dark) .hljs-variable { color: #953800; }
+html:not(.dark) .hljs-built_in, html:not(.dark) .hljs-type, html:not(.dark) .hljs-function { color: #0550ae; }
 
 /* Hover & active highlight for note titles across sidebar, tabs, search, and editor */
 .note-row-item {

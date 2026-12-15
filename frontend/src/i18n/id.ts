@@ -186,6 +186,8 @@ export const idMessages: Messages = {
     scrollSyncOff: "Sinkronisasi Scroll Nonaktif (klik untuk aktifkan)",
     scrollSyncHtmlUnsupported:
       "Sinkronisasi scroll tidak tersedia di pratinjau HTML sandbox",
+    scrollSyncSplitOnly:
+      "Sinkronisasi scroll hanya aktif pada mode Split View (MD, JSON, atau CODE)",
     findReplaceTitle: "Cari & Ganti Teks (Ctrl+F / Ctrl+H)",
     copyAllTitle: "Salin Seluruh Isi Catatan",
     copyLabel: "Salin",
@@ -309,7 +311,7 @@ export const idMessages: Messages = {
       "Contoh: D:\\Cadangan\\MeNote atau G:\\My Drive\\MeNote",
     pickFolderBtn: "Pilih Folder...",
     quickDirsLabel: "Lokasi Cepat (Klik untuk Memilih):",
-    defaultDirLabel: "Bawaan (MeNoteData/backups)",
+    defaultDirLabel: "Bawaan (data/backups)",
     removeQuickDir: "Hapus dari daftar cepat",
     formatLabel: "Format Cadangan yang Disimpan",
     includeDbLabel: "Snapshot Database Brankas (.db)",
@@ -325,7 +327,7 @@ export const idMessages: Messages = {
     saveBackupBtn: "Simpan Cadangan Sekarang",
     savingBackupBtn: "Menyimpan Cadangan...",
     restoreWarn:
-      "Pemulihan akan mengganti seluruh isi brankas aktif dengan isi file cadangan .db yang dipilih. Sebagai pengaman, MeNote otomatis menyimpan salinan database saat ini di folder MeNoteData/backups sebelum proses dimulai.",
+      "Pemulihan akan mengganti seluruh isi brankas aktif dengan isi file cadangan .db yang dipilih. Sebagai pengaman, MeNote otomatis menyimpan salinan database saat ini di folder data/backups sebelum proses dimulai.",
     pickRestoreFileBtn:
       "Pilih File Cadangan (.db) dari Drive / Google Drive...",
     refreshListTitle: "Muat Ulang Daftar Cadangan",
@@ -372,7 +374,7 @@ export const idMessages: Messages = {
     fontGroupBundled: "Font Kode Dev (Offline Terintegrasi)",
     fontGroupSystemMono: "Font Monospace Sistem Windows",
     fontGroupCustom: "Font Tersimpan Lainnya",
-    fontMonoOption: "Monospace Bawaan (JetBrains Mono)",
+    fontMonoOption: "Monospace Bawaan (IoskeleyMono)",
     fontSansOption: "Sans-Serif (Segoe UI / Inter)",
     fontSerifOption: "Serif (Georgia)",
     fontLigaturesToggle: "Aktifkan Font Ligatures (=>, !==, ->)",
@@ -421,7 +423,7 @@ export const idMessages: Messages = {
     lockAllDesc:
       "Menghapus sesi buka kunci sementara dari memori sehingga catatan terkunci meminta kata sandi lagi.",
     lockAllBtn: "Kunci Semua",
-    portableLocTitle: "Lokasi Data Portable (MeNoteData)",
+    portableLocTitle: "Lokasi Data Portable (./data)",
     openExplorerBtn: "Buka di Explorer",
     statDb: "Database:",
     statActiveNotes: "Catatan Aktif:",
@@ -436,12 +438,13 @@ export const idMessages: Messages = {
     aboutSubtitle:
       "Portable Offline Notepad Vault & Modern Note Manager",
     aboutPortableHint:
-      "Semua catatan tersimpan lokal di folder MeNoteData di sebelah file .exe.",
+      "Semua catatan tersimpan lokal di folder ./data di sebelah file .exe.",
     aboutDesc:
-      "Aplikasi brankas catatan desktop offline & portabel dengan dukungan Markdown, JSON, HTML, CodeMirror 6, enkripsi AES-256-GCM per catatan, kunci PIN aplikasi, riwayat versi, sinkronisasi folder drive, serta cadangan database SQLite & arsip ZIP.",
+      "Aplikasi brankas catatan desktop offline & portabel dengan dukungan Markdown, JSON, HTML, CodeMirror 6, enkripsi AES-256-GCM per catatan, kunci PIN aplikasi di backend, riwayat versi, sinkronisasi folder drive, serta cadangan database SQLite & arsip ZIP.",
     updateCardTitle: "Pembaruan Aplikasi",
     updateCardSubtitle: (ver) =>
       `Versi saat ini v${ver} • Periksa pembaruan di GitHub Releases`,
+    autoCheckUpdatesLabel: "Periksa pembaruan otomatis saat aplikasi dibuka",
     updateCheckBtn: "Periksa Pembaruan",
     updateCheckingBtn: "Memeriksa...",
     updateUpToDate: (ver) =>
@@ -454,22 +457,25 @@ export const idMessages: Messages = {
     updateDownloadBtn: "Unduh Pembaruan",
     updateAndRestartBtn: "Update & Restart",
     updateDownloading: "Mengunduh pembaruan...",
+    updateVerifying: "Memverifikasi checksum SHA-256...",
     updateExtracting: "Mengekstrak paket pembaruan...",
     updateRestarting: "Memasang pembaruan & memulai ulang...",
     updateApplyErr: (err) => `Gagal memperbarui aplikasi: ${err}`,
     updateViewReleaseBtn: "Lihat Release",
     metaVersion: "Version",
     metaDeveloper: "Developer",
+    metaOrganization: "Organization",
     metaEmail: "Email",
     metaWebsite: "Website",
     metaTelegram: "Telegram",
-    metaGithub: "GitHub Repo",
+    metaGithub: "GitHub",
     metaLicense: "License",
-    metaBuiltWith: "Built With",
+    metaBuiltWith: "Stack",
     metaAppFolder: "App Folder",
     metaDataFolder: "Data Folder",
-    openGithubBtn: "Buka GitHub",
-    contactTelegramBtn: "Hubungi Telegram",
+    githubProfileBtn: "GitHub Profile",
+    openGithubBtn: "Repository",
+    contactTelegramBtn: "Telegram",
     shortcutsTitle: "Pintasan Keyboard",
     shortcutsDesc:
       "Gunakan pintasan berikut untuk navigasi, pencarian cepat, dan pengelolaan tab.",

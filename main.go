@@ -18,7 +18,7 @@ var assets embed.FS
 func main() {
 	dataDir, err := store.ResolvePortableDataDir()
 	if err != nil {
-		println("Error locating portable MeNoteData:", err.Error())
+		println("Error locating portable data directory:", err.Error())
 		return
 	}
 
@@ -29,24 +29,27 @@ func main() {
 	}
 
 	app := NewApp(st, dataDir)
+	winState := store.LoadWindowState(dataDir)
 
 	startState := options.Normal
-	if cfg, cfgErr := st.GetSettings(); cfgErr == nil && cfg.WindowMaximized {
+	if winState.Maximized {
+		startState = options.Maximised
+	} else if cfg, cfgErr := st.GetSettings(); cfgErr == nil && cfg.WindowMaximized {
 		startState = options.Maximised
 	}
 
 	err = wails.Run(&options.App{
 		Title:            "MeNote",
-		Width:            1280,
-		Height:           820,
-		MinWidth:         780,
-		MinHeight:        540,
+		Width:            winState.Width,
+		Height:           winState.Height,
+		MinWidth:         store.MinWindowWidth,
+		MinHeight:        store.MinWindowHeight,
 		WindowStartState: startState,
 		Frameless:        true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		BackgroundColour: &options.RGBA{R: 15, G: 18, B: 26, A: 255},
+		BackgroundColour: &options.RGBA{R: 13, G: 17, B: 23, A: 255},
 		OnStartup:        app.startup,
 		OnBeforeClose:    app.beforeClose,
 		OnShutdown:       app.shutdown,
@@ -62,7 +65,7 @@ func main() {
 		},
 		Windows: &windows.Options{
 			WebviewUserDataPath: filepath.Join(dataDir, ".webview2"),
-			Theme:               windows.SystemDefault,
+			Theme:               windows.Dark,
 		},
 		Bind: []interface{}{
 			app,

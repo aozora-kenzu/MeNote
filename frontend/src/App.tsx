@@ -23,12 +23,14 @@ import {
   GetStorageInfo,
   ImportFilesDialog,
   ImportFolderDialog,
+  IsAppLocked,
   ListBackupsInDir,
   ListFolders,
   ListNoteSummaries,
   ListVersions,
   ListWatchedFolders,
   LockAllNotesInSession,
+  LockApp,
   LockNoteSession,
   LockNoteWithPassword,
   MoveNoteToFolder,
@@ -96,12 +98,12 @@ import {
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
-  accent: "crimson",
-  language: "id",
+  accent: "blue",
+  language: "en",
   sidebarCollapsed: false,
   sidebarWidth: 260,
   defaultFormat: "markdown",
-  editorFontFamily: "mono",
+  editorFontFamily: "IoskeleyMono",
   editorFontSize: 14,
   fontLigatures: true,
   lineNumbers: true,
@@ -113,6 +115,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   lastBackupDir: "",
   backupDirs: [],
   appLockEnabled: false,
+  autoCheckUpdates: true,
   sortBy: "title_asc",
 };
 
@@ -174,8 +177,10 @@ export function App() {
   noteCacheRef.current = noteCache;
   const settingsRef = useRef<AppSettings>(settings);
   settingsRef.current = settings;
+  const appLockedRef = useRef<boolean>(appLocked);
+  appLockedRef.current = appLocked;
 
-  const lang: Lang = settings.language === "en" ? "en" : "id";
+  const lang: Lang = settings.language === "id" ? "id" : "en";
   const t = useMemo(() => getMessages(lang), [lang]);
   const tRef = useRef(t);
   tRef.current = t;
@@ -199,7 +204,7 @@ export function App() {
         settings.theme === "dark" ||
         (settings.theme === "system" && prefersDark);
       root.classList.toggle("dark", isDark);
-      root.setAttribute("data-accent", settings.accent || "crimson");
+      root.setAttribute("data-accent", settings.accent || "blue");
     };
     apply();
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -250,39 +255,48 @@ export function App() {
           next.delete(noteId);
           return next;
         });
-        setNoteCache((prev) => {
-          const current = prev[noteId];
-          if (!current || current.content === draft.content) {
-            return { ...prev, [noteId]: saved as Note };
-          }
-          return prev;
-        });
+        setNoteCache((prev) => ({
+          ...prev,
+          [noteId]: { ...prev[noteId], ...(saved as Note) },
+        }));
         setAllNotes((prev) =>
           prev.map((item) =>
-            item.id === noteId ? { ...(saved as NoteSummary) } : item,
+            item.id === noteId
+              ? {
+                  ...item,
+                  title: saved.title,
+                  snippet: saved.snippet,
+                  format: saved.format,
+                  tags: saved.tags || [],
+                  folderId: saved.folderId,
+                  wordCount: saved.wordCount,
+                  charCount: saved.charCount,
+                  updatedAt: saved.updatedAt,
+                }
+              : item,
           ),
         );
         setSaveStatus("saved");
       } catch (err: any) {
         setSaveStatus("unsaved");
-        showToast("error", String(err || "Save failed"));
+        showToast("error", String(err || "Error"));
       }
     },
     [showToast],
   );
 
   const persistTabSettings = useCallback(
-    async (nextTabs: string[], nextActive: string) => {
-      const updated: AppSettings = {
+    async (nextOpenIds: string[], nextActiveId: string) => {
+      const nextCfg: AppSettings = {
         ...settingsRef.current,
-        openTabIds: nextTabs,
-        activeTabId: nextActive,
+        openTabIds: nextOpenIds,
+        activeTabId: nextActiveId,
       };
-      setSettings(updated);
+      setSettings(nextCfg);
       try {
-        await SaveSettings(updated as any);
+        await SaveSettings(nextCfg as any);
       } catch {
-        // Ignore silent persistence failure
+        // ignore background persist errors
       }
     },
     [],
@@ -290,7 +304,7 @@ export function App() {
 
   const openNoteInTab = useCallback(
     async (id: string) => {
-      if (!id) return;
+      if (!id || appLockedRef.current) return;
       if (activeNoteId && activeNoteId !== id && dirtyIds.has(activeNoteId)) {
         await flushSaveNote(activeNoteId);
       }
@@ -383,24 +397,30 @@ export function App() {
     await persistTabSettings([], "");
   }, [dirtyIds, flushSaveNote, openTabIds, persistTabSettings]);
 
-  // Initial Load
+  // Initial Load: check backend lock state BEFORE loading note metadata (P1 fix)
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const [cfg] = await Promise.all([
+        const [cfg, backendLocked] = await Promise.all([
           GetSettings(),
-          refreshMetadata(),
+          IsAppLocked(),
         ]);
         if (!mounted) return;
         const appCfg = cfg as AppSettings;
         setSettings(appCfg);
-        if (appCfg.appLockEnabled) {
-          setAppLocked(true);
-        }
-
         setOpenTabIds([]);
         setActiveNoteId("");
+
+        if (backendLocked || appCfg.appLockEnabled) {
+          setAppLocked(true);
+          setFolders([]);
+          setAllNotes([]);
+          setWatchedFolders([]);
+        } else {
+          setAppLocked(false);
+          await refreshMetadata();
+        }
       } finally {
         if (mounted) setReady(true);
       }
@@ -413,6 +433,7 @@ export function App() {
   // Listen to Wails backend events
   useEffect(() => {
     const offImport = EventsOn("notes:imported", async (res: ImportResult) => {
+      if (appLockedRef.current) return;
       await refreshMetadata();
       const total = (res?.importedCount || 0) + (res?.updatedCount || 0);
       if (total > 0) {
@@ -431,6 +452,7 @@ export function App() {
     });
 
     const offSync = EventsOn("notes:synced", async (res: ImportResult) => {
+      if (appLockedRef.current) return;
       await refreshMetadata();
       if (activeNoteId && res?.importedIds?.includes(activeNoteId)) {
         await loadNoteIntoCache(activeNoteId);
@@ -806,6 +828,7 @@ export function App() {
 
   useEffect(() => {
     const onBlur = () => {
+      if (appLockedRef.current) return;
       for (const id of Object.keys(saveTimersRef.current)) {
         void flushSaveNote(id);
       }
@@ -947,6 +970,24 @@ export function App() {
     showToast,
   ]);
 
+  const handleLockAppNow = useCallback(async () => {
+    for (const id of dirtyIds) {
+      await flushSaveNote(id);
+    }
+    await LockApp();
+    setAppLocked(true);
+    setCmdOpen(false);
+    setSettingsOpen(false);
+    setVersionsOpen(false);
+    setFolderModalOpen(false);
+    setFolders([]);
+    setAllNotes([]);
+    setWatchedFolders([]);
+    setNoteCache({});
+    setOpenTabIds([]);
+    setActiveNoteId("");
+  }, [dirtyIds, flushSaveNote]);
+
   const handleExportAllZip = async () => {
     try {
       const path = await ExportAllZipDialog();
@@ -1044,22 +1085,37 @@ export function App() {
     );
   }
 
+  // While locked by App PIN, do not mount workspace UI or hold decrypted/note metadata in DOM
+  if (appLocked) {
+    return (
+      <div
+        className="h-screen w-screen flex flex-col overflow-hidden"
+        style={{ backgroundColor: "var(--bg-app)", color: "var(--text-primary)" }}
+      >
+        <AppLockScreen
+          lang={lang}
+          onUnlock={async (pin) => {
+            const ok = await VerifyAppPIN(pin);
+            if (ok) {
+              setAppLocked(false);
+              const [fullCfg] = await Promise.all([
+                GetSettings(),
+                refreshMetadata(),
+              ]);
+              setSettings(fullCfg as AppSettings);
+            }
+            return ok;
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="h-screen w-screen flex flex-col overflow-hidden"
       style={{ backgroundColor: "var(--bg-app)", color: "var(--text-primary)" }}
     >
-      {appLocked && (
-        <AppLockScreen
-          lang={lang}
-          onUnlock={async (pin) => {
-            const ok = await VerifyAppPIN(pin);
-            if (ok) setAppLocked(false);
-            return ok;
-          }}
-        />
-      )}
-
       {!zenMode && (
         <TitleBar
           lang={lang}
@@ -1093,7 +1149,7 @@ export function App() {
           theme={settings.theme}
           onCycleTheme={cycleTheme}
           appLockEnabled={settings.appLockEnabled}
-          onLockApp={() => setAppLocked(true)}
+          onLockApp={() => void handleLockAppNow()}
           onOpenSettings={() => setSettingsOpen(true)}
           onMinimize={() => void WindowMinimize()}
           onToggleMaximize={() => void WindowToggleMaximize()}
@@ -1460,9 +1516,9 @@ export function App() {
               backgroundColor: "var(--bg-surface)",
               borderColor:
                 toast.type === "error"
-                  ? "#ef4444"
+                  ? "#f85149"
                   : toast.type === "success"
-                    ? "#10b981"
+                    ? "#3fb950"
                     : "var(--border-strong)",
               boxShadow: "var(--shadow-lg)",
             }}
@@ -1472,9 +1528,9 @@ export function App() {
               style={{
                 backgroundColor:
                   toast.type === "error"
-                    ? "#ef4444"
+                    ? "#f85149"
                     : toast.type === "success"
-                      ? "#10b981"
+                      ? "#3fb950"
                       : "var(--accent)",
               }}
             />

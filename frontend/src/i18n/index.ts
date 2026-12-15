@@ -6,7 +6,7 @@ export type { Lang, Messages };
 export { enMessages, idMessages };
 
 export function getMessages(lang: string | undefined): Messages {
-  return lang === "en" ? enMessages : idMessages;
+  return lang === "id" ? idMessages : enMessages;
 }
 
 export function formatRelativeTimeLocalized(
@@ -17,21 +17,21 @@ export function formatRelativeTimeLocalized(
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
-  const isEn = lang === "en";
-  if (diffSec < 45) return isEn ? "Just now" : "Baru saja";
+  const isId = lang === "id";
+  if (diffSec < 45) return isId ? "Baru saja" : "Just now";
   if (diffSec < 3600)
-    return isEn
-      ? `${Math.floor(diffSec / 60)}m ago`
-      : `${Math.floor(diffSec / 60)}m lalu`;
+    return isId
+      ? `${Math.floor(diffSec / 60)}m lalu`
+      : `${Math.floor(diffSec / 60)}m ago`;
   if (diffSec < 86400)
-    return isEn
-      ? `${Math.floor(diffSec / 3600)}h ago`
-      : `${Math.floor(diffSec / 3600)}j lalu`;
+    return isId
+      ? `${Math.floor(diffSec / 3600)}j lalu`
+      : `${Math.floor(diffSec / 3600)}h ago`;
   if (diffSec < 604800)
-    return isEn
-      ? `${Math.floor(diffSec / 86400)}d ago`
-      : `${Math.floor(diffSec / 86400)}h lalu`;
-  return d.toLocaleDateString(isEn ? "en-US" : "id-ID", {
+    return isId
+      ? `${Math.floor(diffSec / 86400)}h lalu`
+      : `${Math.floor(diffSec / 86400)}d ago`;
+  return d.toLocaleDateString(isId ? "id-ID" : "en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -45,7 +45,7 @@ export function formatFullDateTimeLocalized(
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(lang === "en" ? "en-US" : "id-ID", {
+  return d.toLocaleString(lang === "id" ? "id-ID" : "en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
